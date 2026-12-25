@@ -4,14 +4,10 @@ pluginManagement {
 			name = 'Fabric'
 			url = 'https://maven.fabricmc.net/'
 		}
-		maven {
-			name = 'NeoForged'
-			url = 'https://maven.neoforged.net/releases/'
-		}
 		mavenCentral()
 		gradlePluginPortal()
 	}
 }
 
 rootProject.name = 'leafs'
-include 'transform', 'common', 'fabric', 'neoforge'
+include 'transform', 'common', 'fabric'

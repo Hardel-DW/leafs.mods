@@ -61,18 +61,14 @@ sourceSets.gametest {
 	resources.srcDir(project(':common').file('src/gametest/resources'))
 }
 
-def transformSources = project(':transform').sourceSets.main.allJava.matching {
-	exclude 'fr/hardel/shared/transform/neoforge/**'
-}
-
 tasks.named('compileJava') {
 	source(project(':common').sourceSets.main.allJava)
-	source(transformSources)
+	source(project(':transform').sourceSets.main.allJava)
 }
 
 tasks.named('sourcesJar') {
 	from(project(':common').sourceSets.main.allSource)
-	from(transformSources)
+	from(project(':transform').sourceSets.main.allSource)
 }
 
 test {
