@@ -1,43 +1,113 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
 }
 
-subprojects {
-	apply plugin: 'java'
-	apply plugin: 'maven-publish'
+def minecraftMajor = minecraft_version.tokenize('.').take(2).join('.')
+version = "${mod_version}+${minecraft_version}"
+group = maven_group
 
-	ext.minecraftMajor = rootProject.minecraft_version.tokenize('.').take(2).join('.')
-	version = "${rootProject.mod_version}+${rootProject.minecraft_version}"
-	group = rootProject.maven_group
+base {
+	archivesName = "Leafs-fabric-${minecraftMajor}"
+}
 
-	repositories {
-		mavenLocal()
-		exclusiveContent {
-			forRepository {
-				maven {
-					name = 'Modrinth'
-					url = 'https://api.modrinth.com/maven'
-				}
-			}
-			filter {
-				includeGroup 'maven.modrinth'
+repositories {
+	mavenLocal()
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
 			}
 		}
-	}
-
-	java {
-		withSourcesJar()
-
-		toolchain {
-			languageVersion = JavaLanguageVersion.of(25)
+		filter {
+			includeGroup 'maven.modrinth'
 		}
 	}
+}
 
-	tasks.withType(JavaCompile).configureEach {
-		it.options.release = 25
+java {
+	withSourcesJar()
+
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
 	}
+}
 
-	tasks.withType(AbstractArchiveTask).configureEach {
-		archiveVersion = rootProject.mod_version
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+	archiveVersion = mod_version
+}
+
+configurations {
+	mods
+	compileOnly.extendsFrom(mods)
+	localRuntime.extendsFrom(mods)
+	testImplementation.extendsFrom(mods)
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+	mods "fr.hardel:firefly-fabric-${minecraftMajor}:${firefly_version}"
+	mods "fr.hardel:maple-fabric-${minecraftMajor}:${maple_version}"
+
+	testImplementation platform("org.junit:junit-bom:5.12.2")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testImplementation "net.fabricmc:fabric-loader-junit:${loader_version}"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+loom {
+	accessWidenerPath = file('src/main/resources/leafs.accesswidener')
+
+	runs {
+		configureEach {
+			vmArg "-ea"
+			vmArg "-XX:+UseZGC"
+		}
+
+		client {
+			vmArg "-Xmx8G"
+		}
+
+		server {
+			vmArg "-Xms8G"
+			vmArg "-Xmx8G"
+			vmArg "-XX:+AlwaysPreTouch"
+		}
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "leafs-gametest"
+		eula = true
+	}
+}
+
+test {
+	useJUnitPlatform()
+}
+
+processResources {
+	inputs.property 'version', project.version
+
+	filesMatching('fabric.mod.json') {
+		expand version: project.version
+	}
+}
+
+publishing {
+	publications {
+		create('mavenJava', MavenPublication) {
+			artifactId = "leafs-fabric-${minecraftMajor}"
+			from components.java
+		}
 	}
 }
