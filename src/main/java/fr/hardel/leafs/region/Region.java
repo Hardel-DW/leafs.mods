@@ -81,7 +81,7 @@ public final class Region<R> {
     }
 
     public int sectionCount() {
-        return regionizer.sectionCountOf(this);
+        return regionizer.readCount(sectionKeys::size);
     }
 
     // Used by the Leafs Debug mod
@@ -90,7 +90,7 @@ public final class Region<R> {
     }
 
     public int deadSectionCount() {
-        return regionizer.deadSectionCountOf(this);
+        return regionizer.readCount(deadSectionKeys::size);
     }
 
     // Used by the Leafs Debug mod

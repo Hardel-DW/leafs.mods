@@ -5,6 +5,7 @@ import fr.hardel.leafs.ticking.LevelRegions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.BooleanOp;
@@ -38,10 +39,9 @@ public final class LevelBlockUpdates {
         }
 
         List<PathNavigation> navigationsToUpdate = new ObjectArrayList<>();
-        ticking.entities().forEachMob(mob -> {
-            PathNavigation navigation = mob.getNavigation();
-            if (navigation.shouldRecomputePath(pos)) {
-                navigationsToUpdate.add(navigation);
+        ticking.entities().forEach(entity -> {
+            if (entity instanceof Mob mob && mob.getNavigation().shouldRecomputePath(pos)) {
+                navigationsToUpdate.add(mob.getNavigation());
             }
         });
 

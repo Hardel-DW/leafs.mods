@@ -9,10 +9,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/**
- * An entry of a copy the facade shares with other walks: setValue writes the live map and keeps the new value here, never in the copy.
- * An entry of java.util is this class itself, a fastutil entry keeps its typed interface through a proxy.
- */
 final class SnapshotEntry implements Map.Entry<Object, Object>, InvocationHandler {
     private final Object lock;
     private final Map<?, ?> live;

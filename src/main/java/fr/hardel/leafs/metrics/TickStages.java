@@ -10,17 +10,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Declaration order is execution order and timing slot. */
 public final class TickStages {
-
-    // Used by the Leafs Debug mod
     public enum TickFamily {
         GLOBAL,
         SERIAL,
         REGION
     }
 
-    // Used by the Leafs Debug mod
     public record TickStage(TickFamily family, int index, Identifier id) {}
     private static final Map<TickFamily, List<TickStage>> declared = new EnumMap<>(TickFamily.class);
     public static final TickStage globalLevels = create(TickFamily.GLOBAL, "levels");
@@ -35,7 +31,6 @@ public final class TickStages {
     public static final TickStage serialRaids = create(TickFamily.SERIAL, "raids");
     public static final TickStage serialPurge = create(TickFamily.SERIAL, "purge");
     public static final TickStage serialView = create(TickFamily.SERIAL, "view");
-    public static final TickStage serialUnloads = create(TickFamily.SERIAL, "unloads");
     public static final TickStage serialDragon = create(TickFamily.SERIAL, "dragon");
     public static final TickStage serialManagement = create(TickFamily.SERIAL, "management");
 
@@ -55,8 +50,7 @@ public final class TickStages {
     public static final TickStage regionTasks = create(TickFamily.REGION, "tasks");
     private static final Map<TickFamily, List<TickStage>> byFamily = Maps.immutableEnumMap(Maps.transformValues(declared, List::copyOf));
 
-    private TickStages() {
-    }
+    private TickStages() {}
 
     // Used by the Leafs Debug mod
     public static List<TickStage> of(TickFamily family) {

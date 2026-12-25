@@ -118,7 +118,6 @@ public abstract class ChunkMapMixin implements LevelChunksAccess {
     }
 
     @Unique
-    // The thread that creates a generation task installs it in its holder, then starts it; no other thread drains the list.
     private final ThreadLocal<List<ChunkGenerationTask>> leafs$tasksCreatedHere = ThreadLocal.withInitial(ArrayList::new);
 
     @Unique
@@ -251,7 +250,6 @@ public abstract class ChunkMapMixin implements LevelChunksAccess {
         return original.call(future, leafs$unloading.counted(body), leafs$owners().executor(ChunkPos.getX(pos), ChunkPos.getZ(pos)));
     }
 
-    // Vanilla runs its queue of unloads here: a flushing save returns with every unloading chunk handed to the disk.
     @WrapOperation(method = "saveAllChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;processUnloads(Ljava/util/function/BooleanSupplier;)V"))
     private void leafs$finishTheTeardowns(ChunkMap self, BooleanSupplier haveTime, Operation<Void> original) {
         TickingManager.of(self.level.getServer()).await(leafs$unloading::settled);

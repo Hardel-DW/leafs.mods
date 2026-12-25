@@ -1,4 +1,4 @@
-package fr.hardel.leafs.fabric.mixin;
+package fr.hardel.leafs.mixin.fabric;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;

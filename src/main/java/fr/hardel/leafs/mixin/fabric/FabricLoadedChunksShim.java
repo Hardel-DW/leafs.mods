@@ -1,4 +1,4 @@
-package fr.hardel.leafs.fabric.mixin;
+package fr.hardel.leafs.mixin.fabric;
 
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -12,7 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Priority 1100: the Fabric API field exists when this applies. */
 @Mixin(value = Level.class, priority = 1100)
 public abstract class FabricLoadedChunksShim {
 

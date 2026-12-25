@@ -10,7 +10,6 @@ import java.util.Set;
 public final class ChunkBroadcasts {
     private ChunkBroadcasts() {}
 
-    /** Broadcasts the changed chunks the current thread holds, and leaves the others to their owner. */
     public static void held(Set<ChunkHolder> changed, ChunkOwners owners) {
         for (ChunkHolder holder : changed) {
             ChunkPos pos = holder.getPos();

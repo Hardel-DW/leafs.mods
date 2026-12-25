@@ -3,9 +3,7 @@ package fr.hardel.leafs.mixin.chunk;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import fr.hardel.leafs.chunk.PoiClaims;
-import fr.hardel.leafs.chunk.SectionStorageAccess;
-import fr.hardel.leafs.chunk.SectionStorageLock;
+import fr.hardel.leafs.global.SharedStateMonitor;
 import fr.hardel.excess.ConcurrentLongSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
@@ -18,7 +16,6 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -47,31 +44,27 @@ public abstract class PoiManagerMixin {
 
     @WrapMethod(method = "tick")
     private void leafs$tickUnderTheLock(BooleanSupplier haveTime, Operation<Void> original) {
-        leafs$lock().runLocked(() -> original.call(haveTime));
+        SharedStateMonitor.run(this, () -> original.call(haveTime));
     }
 
     @WrapMethod(method = "setDirty")
     private void leafs$dirtyUnderTheLock(long sectionPos, Operation<Void> original) {
-        leafs$lock().runLocked(() -> original.call(sectionPos));
+        SharedStateMonitor.run(this, () -> original.call(sectionPos));
     }
 
     @WrapMethod(method = "onSectionLoad(Lnet/minecraft/world/entity/ai/village/poi/PoiSection;J)V")
     private void leafs$sectionLoadUnderTheLock(PoiSection section, long sectionPos, Operation<Void> original) {
-        leafs$lock().runLocked(() -> original.call(section, sectionPos));
+        SharedStateMonitor.run(this, () -> original.call(section, sectionPos));
     }
 
     @WrapMethod(method = "take")
     private Optional<BlockPos> leafs$takeWhatWasAcquired(Predicate<Holder<PoiType>> predicate, BiPredicate<Holder<PoiType>, BlockPos> filter, BlockPos center, int radius, Operation<Optional<BlockPos>> original) {
-        return PoiClaims.firstAcquired(getInRange(predicate, center, radius, PoiManager.Occupancy.HAS_SPACE).filter(poi -> filter.test(poi.getPoiType(), poi.getPos())));
+        return getInRange(predicate, center, radius, PoiManager.Occupancy.HAS_SPACE).filter(poi -> filter.test(poi.getPoiType(), poi.getPos()))
+            .filter(PoiRecord::acquireTicket).findFirst().map(PoiRecord::getPos);
     }
 
     @WrapMethod(method = "sectionsToVillage")
     private int leafs$villageQueryUnderTheLock(SectionPos sectionPos, Operation<Integer> original) {
-        return leafs$lock().callLocked(() -> original.call(sectionPos));
-    }
-
-    @Unique
-    private SectionStorageLock leafs$lock() {
-        return ((SectionStorageAccess) this).leafs$lock();
+        return SharedStateMonitor.call(this, () -> original.call(sectionPos));
     }
 }

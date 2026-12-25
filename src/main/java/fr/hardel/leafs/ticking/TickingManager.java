@@ -51,12 +51,11 @@ public final class TickingManager {
         this.metrics = new ServerMetrics(this::nanosPerTick);
         long warnNanos = config.debug().watchdogWarnNanos();
         this.watchdog = new LeafsWatchdog(warnNanos, () -> killAfterNanos(server), now -> ThreadWaits.stalled(now, warnNanos), Leafs.LOGGER::error, new WatchdogKill(server));
-        ThreadGroup serverThreads = Leafs.serverThreads();
-        this.scheduler = new RegionTickScheduler(serverThreads, new TickEpochs(config.effectiveRegionThreads(), this::drainAtTickEnd), config.debug().perRegionLogs(), watchdog,
-            this::onRegionTickFailure);
-        this.chunkPool = new ChunkPool(serverThreads, config.effectiveChunkThreads(), ChunkPool.PRIORITIES, this::onChunkTaskFailure);
+        this.scheduler = new RegionTickScheduler(new TickEpochs(config.effectiveRegionThreads(), this::drainAtTickEnd), config.debug().perRegionLogs(), watchdog, this::onRegionTickFailure);
+        this.chunkPool = new ChunkPool(config.effectiveChunkThreads(), ChunkPool.PRIORITIES, this::onChunkTaskFailure);
         watchdog.start();
         scheduler.start();
+
         Leafs.LOGGER.info("Leafs ticking live - {} region workers and {} chunk workers; regions tick free-running, the serial remainder stays on the server thread",
             config.effectiveRegionThreads(), config.effectiveChunkThreads());
     }
@@ -80,7 +79,6 @@ public final class TickingManager {
         return scheduler;
     }
 
-    // A tick can write the graphs of any level, a player crossing dimensions included.
     private void drainAtTickEnd() {
         for (ServerLevel level : levelUnits.keySet()) {
             LevelChunks.of(level).graphs().drain();
@@ -204,19 +202,13 @@ public final class TickingManager {
     }
 
     private void drainRegionTasks() {
-        boolean drained = true;
-        while (drained) {
-            drained = drainEveryInbox() > 0;
-        }
-    }
-
-    private int drainEveryInbox() {
-        int drained = 0;
-        for (ServerLevel level : server.getAllLevels()) {
-            drained += LevelRegions.of(level).drainInboxes();
-        }
-
-        return drained;
+        int drained;
+        do {
+            drained = 0;
+            for (ServerLevel level : server.getAllLevels()) {
+                drained += LevelRegions.of(level).drainInboxes();
+            }
+        } while (drained > 0);
     }
 
     public void haltTicking() {
@@ -247,4 +239,3 @@ public final class TickingManager {
         }
     }
 }
-

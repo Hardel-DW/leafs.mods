@@ -19,15 +19,13 @@ public final class RegionTickScheduler {
     private final DelayQueue<ScheduledTick> queue = new DelayQueue<>();
     private final Queue<ScheduledTick> missed = new ConcurrentLinkedQueue<>();
     private final List<Thread> workers = new ArrayList<>();
-    private final ThreadGroup serverThreads;
     private final boolean regionThreadNames;
     private final LeafsWatchdog watchdog;
     private final BiConsumer<TickHandle, Throwable> failurePolicy;
     private final TickEpochs epochs;
     private volatile boolean running = true;
 
-    public RegionTickScheduler(ThreadGroup serverThreads, TickEpochs epochs, boolean regionThreadNames, LeafsWatchdog watchdog, BiConsumer<TickHandle, Throwable> failurePolicy) {
-        this.serverThreads = serverThreads;
+    public RegionTickScheduler(TickEpochs epochs, boolean regionThreadNames, LeafsWatchdog watchdog, BiConsumer<TickHandle, Throwable> failurePolicy) {
         this.regionThreadNames = regionThreadNames;
         this.watchdog = watchdog;
         this.failurePolicy = failurePolicy;
@@ -36,7 +34,7 @@ public final class RegionTickScheduler {
 
     public void start() {
         IntStream.rangeClosed(1, epochs.workers()).forEach(slot -> {
-            Thread worker = new RegionWorker(serverThreads, () -> workerLoop(slot), slot);
+            Thread worker = new RegionWorker(() -> workerLoop(slot), slot);
             workers.add(worker);
             worker.start();
         });
@@ -126,7 +124,6 @@ public final class RegionTickScheduler {
         }
     }
 
-    // The drain at the epoch close fails like the tick itself, through the failure policy.
     private boolean tickInEpoch(TickHandle handle, int slot) {
         GameThreads.beginWork();
         epochs.open(slot);

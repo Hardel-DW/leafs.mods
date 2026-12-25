@@ -11,7 +11,6 @@ import java.util.Spliterator;
 import java.util.stream.BaseStream;
 import java.util.stream.Collectors;
 
-/** The views of a facade: live, locked on the facade, and walked on a copy. */
 final class Views {
     private static final List<Class<?>> VIEW_TYPES = List.of(Iterable.class, Iterator.class, Spliterator.class, BaseStream.class, Map.class);
     private static final ClassValue<Map<String, Method>> ORIGINS = new ClassValue<>() {
@@ -29,7 +28,6 @@ final class Views {
         return result.isInterface() && (Iterator.class.isAssignableFrom(result) || Spliterator.class.isAssignableFrom(result));
     }
 
-    /** Called by a facade with the iterator of its copy. */
     static Object walked(Object facade, Object walk, Class<?> api) {
         return SnapshotIterator.over(facade, facade, api, walk);
     }

@@ -8,7 +8,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class PendingUnloads extends Long2ObjectLinkedOpenHashMap<ChunkHolder> {
     private final AtomicInteger teardowns = new AtomicInteger();
 
-    /** A holder leaves the map when its teardown starts, and is on its way to the disk only once that teardown ends. */
     public Runnable counted(Runnable teardown) {
         teardowns.incrementAndGet();
         return () -> {

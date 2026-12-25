@@ -28,7 +28,6 @@ public final class TickEpochs {
         clock.incrementAndGet();
     }
 
-    // Each tick end asks for a drain of what is pending.
     public void close(int worker) {
         open.set(worker, CLOSED);
         drain.run();
@@ -46,7 +45,6 @@ public final class TickEpochs {
         return clock.get();
     }
 
-    // A write tagged below it outlived every tick that was open when it was written.
     public long oldestOpen() {
         long oldest = clock.get() + 1;
         for (int slot = 0; slot < open.length(); slot++) {

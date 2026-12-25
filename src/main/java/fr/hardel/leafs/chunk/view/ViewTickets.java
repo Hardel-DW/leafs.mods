@@ -14,7 +14,6 @@ import net.minecraft.world.level.TicketStorage;
 import java.util.Arrays;
 import java.util.function.LongPredicate;
 
-/** The view of the players, ticketed nearest first. Only so many chunks load at once: the others wait with no ticket, so no holder, no task and no memory. */
 public final class ViewTickets implements LevelListener {
     private static final int LEVEL = ChunkLevel.byStatus(FullChunkStatus.ENTITY_TICKING);
     private final TicketStorage tickets;
@@ -52,6 +51,7 @@ public final class ViewTickets implements LevelListener {
                 leave(chunkKey, level);
             }
         });
+
         admit();
     }
 
@@ -73,7 +73,6 @@ public final class ViewTickets implements LevelListener {
         admit();
     }
 
-    /** A chunk that turned FULL gives its place to the nearest one waiting. */
     public synchronized void arrived(long chunkKey) {
         if (loading.remove(chunkKey)) {
             admit();

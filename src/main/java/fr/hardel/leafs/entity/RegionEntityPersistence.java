@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.entity.Visibility;
 
-
 public final class RegionEntityPersistence {
     public interface Later {
         void run(long chunkKey, Runnable task);

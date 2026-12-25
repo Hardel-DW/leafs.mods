@@ -21,8 +21,6 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.storage.LevelData;
 
-import java.util.function.BooleanSupplier;
-
 public final class RegionNetworkTick {
     private RegionNetworkTick() {
     }
@@ -75,7 +73,6 @@ public final class RegionNetworkTick {
             return;
         }
 
-        // A region may have taken the player since the server thread looked at its connection.
         if (tickedByARegion(game.player)) {
             return;
         }
@@ -87,7 +84,6 @@ public final class RegionNetworkTick {
         }));
     }
 
-    /** The region of a player ticks its connection whole: its listener, its chunks, its flush. */
     public static boolean tickedByARegion(Connection connection) {
         return connection.getPacketListener() instanceof ServerGamePacketListenerImpl game && tickedByARegion(game.player);
     }
@@ -97,8 +93,7 @@ public final class RegionNetworkTick {
         return !player.isRemoved() && LevelChunks.of(player.level()).owners().covered(chunk.x(), chunk.z());
     }
 
-    /** A leave or a disconnection works on the chunks of the player: its region does it, the server thread never waits for one. Before the regions run and once they stop, the server thread owns everything and does it at once. */
-    public static void onTheOwner(ServerPlayer player, DeferReason reason, BooleanSupplier stillWanted, Runnable work) {
+    public static void onTheOwner(ServerPlayer player, Runnable work) {
         ServerLevel level = player.level();
         if (!LevelRegions.of(level).live()) {
             work.run();
@@ -106,7 +101,7 @@ public final class RegionNetworkTick {
         }
 
         ChunkPos chunk = player.chunkPosition();
-        DeferredWork.owner(level, reason, chunk.x(), chunk.z(), work).validIf(stillWanted).submit();
+        DeferredWork.owner(level, DeferReason.LEAVE, chunk.x(), chunk.z(), work).submit();
     }
 
     public static boolean divertRespawn(ServerGamePacketListenerImpl listener, ServerboundClientCommandPacket packet) {

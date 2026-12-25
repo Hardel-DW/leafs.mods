@@ -73,11 +73,7 @@ public abstract class ServerPlayerMixin implements PlayerMoveAccess, SavedEpochA
     @Inject(method = "teleport(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/server/level/ServerPlayer;", at = @At("HEAD"), cancellable = true)
     private void leafs$deferOffOwnerPlayerMove(TeleportTransition transition, CallbackInfoReturnable<ServerPlayer> callbackInfo) {
         ServerPlayer self = (ServerPlayer) (Object) this;
-        if (!(self.level() instanceof ServerLevel origin)) {
-            return;
-        }
-
-        if (!self.isRemoved() && ((ServerLevelEntityAccess) origin).leafs$entityTeleports().route(self, transition)) {
+        if (!self.isRemoved() && ((ServerLevelEntityAccess) self.level()).leafs$entityTeleports().route(self, transition)) {
             callbackInfo.setReturnValue(self);
         }
     }

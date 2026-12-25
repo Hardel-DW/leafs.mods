@@ -1,6 +1,5 @@
-package fr.hardel.leafs.fabric;
+package fr.hardel.shared.transform;
 
-import fr.hardel.shared.transform.SharedTransform;
 import net.fabricmc.loader.impl.launch.FabricLauncherBase;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
@@ -14,14 +13,14 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 
-final class KnotSharedTransformer implements InvocationHandler {
+public final class KnotSharedTransformer implements InvocationHandler {
     private final IMixinTransformer mixin;
 
     private KnotSharedTransformer(IMixinTransformer mixin) {
         this.mixin = mixin;
     }
 
-    static void install() {
+    public static void install() {
         SharedTransform.load();
         Object delegate = read(FabricLauncherBase.getLauncher(), "classLoader");
         Field transformer = field(delegate.getClass(), "mixinTransformer");

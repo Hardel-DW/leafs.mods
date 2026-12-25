@@ -1,4 +1,4 @@
-package fr.hardel.leafs.fabric.mixin;
+package fr.hardel.leafs.mixin.fabric;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import org.spongepowered.asm.mixin.Mixin;
 
-/** Priority 1100: the Fabric API members exist when this applies. */
 @Mixin(value = ServerLevel.class, priority = 1100)
 public abstract class FabricApiLookupCacheShim {
 

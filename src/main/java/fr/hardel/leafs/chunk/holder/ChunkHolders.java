@@ -42,7 +42,18 @@ public final class ChunkHolders {
     private final MinuteCounter unloads;
     private final ChunkOwners.Regions regions;
 
-    public ChunkHolders(ChunkMap chunkMap, ChunkLevels loading, HolderTable table, PendingUnloads unloading, ChunkOwners owners, ChunkPlacement placement, TicketStorage tickets, GenerationSteps steps, ServerMetrics metrics, ChunkOwners.Regions regions) {
+    public ChunkHolders(
+        ChunkMap chunkMap,
+        ChunkLevels loading,
+        HolderTable table,
+        PendingUnloads unloading,
+        ChunkOwners owners,
+        ChunkPlacement placement,
+        TicketStorage tickets,
+        GenerationSteps steps,
+        ServerMetrics metrics,
+        ChunkOwners.Regions regions
+    ) {
         this.chunkMap = chunkMap;
         this.loading = loading;
         this.table = table;
@@ -85,7 +96,6 @@ public final class ChunkHolders {
         });
     }
 
-    /** A load someone awaits through a future, the square of a player who joins for one, is as urgent as the chunk a thread waits for. */
     public void expedite(ChunkPos center, int radius, CompletableFuture<?> loaded) {
         int level = ChunkLevel.byStatus(ChunkStatus.FULL);
         List<ChunkPos> square = ChunkPos.rangeClosed(center, radius).toList();

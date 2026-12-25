@@ -6,7 +6,6 @@ import java.lang.reflect.Proxy;
 import java.util.Set;
 import java.util.function.Supplier;
 
-/** A view of a facade. Reads and writes go to the live view under the facade monitor, a walk goes over the same view of a copy. */
 final class LockedView implements InvocationHandler {
     private static final Set<String> WALKS = Set.of("iterator", "listIterator", "spliterator", "stream", "parallelStream");
 

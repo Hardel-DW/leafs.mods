@@ -65,3 +65,9 @@ accessible field net/minecraft/server/level/ChunkGenerationTask markedForCancell
 accessible field net/minecraft/server/level/ChunkGenerationTask cache Lnet/minecraft/util/StaticCache2D;
 accessible field net/minecraft/server/level/ChunkGenerationTask needsGeneration Z
 accessible field net/minecraft/world/TickRateManager isFrozen Z
+accessible field net/minecraft/server/level/ServerEntity entity Lnet/minecraft/world/entity/Entity;
+accessible field net/minecraft/server/level/ServerEntity positionCodec Lnet/minecraft/network/protocol/game/VecDeltaCodec;
+accessible field net/minecraft/server/level/ServerEntity lastSentMovement Lnet/minecraft/world/phys/Vec3;
+accessible field net/minecraft/world/level/entity/EntitySectionStorage intialSectionVisibility Lit/unimi/dsi/fastutil/longs/Long2ObjectFunction;
+mutable field net/minecraft/world/level/entity/EntitySectionStorage intialSectionVisibility Lit/unimi/dsi/fastutil/longs/Long2ObjectFunction;
+accessible field net/minecraft/server/level/ServerChunkCache chunkHoldersToBroadcast Ljava/util/Set;

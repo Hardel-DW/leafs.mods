@@ -10,7 +10,6 @@ import java.util.Hashtable;
 import java.util.Map;
 import java.util.Vector;
 
-/** A plain mutable collection of java.util or fastutil, which a subclass can lock without changing its contract. */
 final class Shareable {
 
     private Shareable() {

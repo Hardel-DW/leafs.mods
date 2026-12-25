@@ -11,11 +11,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Stream;
 
-/**
- * The lock sits on the acquire and release calls of the public methods, because Lithium overwrites acquire and release. Containers share a fixed set
- * of locks by identity hash: a lock of its own weighed 48 bytes on every container of every loaded chunk. No locked method reaches another
- * container, so a shared lock never deadlocks.
- */
 @Mixin(PalettedContainer.class)
 public abstract class PalettedContainerMixin {
 

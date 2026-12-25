@@ -5,7 +5,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import fr.hardel.leafs.entity.EntityTickAccess;
 import fr.hardel.leafs.entity.ServerLevelEntityAccess;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.PortalProcessor;
 import net.minecraft.world.level.portal.TeleportTransition;
@@ -35,10 +34,6 @@ public abstract class EntityMixin implements EntityTickAccess {
     @Inject(method = "teleport(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/world/entity/Entity;", at = @At("HEAD"), cancellable = true)
     private void leafs$divertOffOwnerTeleport(TeleportTransition transition, CallbackInfoReturnable<Entity> callbackInfo) {
         Entity self = (Entity) (Object) this;
-        if (self instanceof ServerPlayer) {
-            return;
-        }
-
         if (self.level() instanceof ServerLevel origin && !self.isRemoved()
             && ((ServerLevelEntityAccess) origin).leafs$entityTeleports().route(self, transition)) {
             callbackInfo.setReturnValue(transition.newLevel() == origin ? self : null);

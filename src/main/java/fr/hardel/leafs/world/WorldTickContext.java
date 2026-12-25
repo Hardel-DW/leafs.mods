@@ -60,7 +60,6 @@ public final class WorldTickContext {
         lastChunks[slot(chunk.getPos().x(), chunk.getPos().z())] = chunk;
     }
 
-    /** A chunk this thread unloads may be one it remembers. */
     public void forgetChunks() {
         Arrays.fill(lastChunks, null);
     }

@@ -10,7 +10,6 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.LongPredicate;
 
 public final class TicketTimeoutIndex {
-
     private record TrackedTicket(long chunkPos, Ticket ticket) {
         boolean matches(long chunkPos, Ticket ticket) {
             return this.chunkPos == chunkPos && this.ticket.getType() == ticket.getType() && this.ticket.getTicketLevel() == ticket.getTicketLevel();
@@ -49,7 +48,7 @@ public final class TicketTimeoutIndex {
 
     public void purge(LongPredicate mine) {
         for (long key : sections.keySet()) {
-            if (mine.test(key)) {
+            if (mine.test(ChunkPos.pack(ChunkPos.getX(key) << sectionShift, ChunkPos.getZ(key) << sectionShift))) {
                 purgeSection(key);
             }
         }

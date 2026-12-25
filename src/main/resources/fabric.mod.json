@@ -13,15 +13,14 @@
 	"environment": "*",
 	"entrypoints": {
 		"preLaunch": [
-			"fr.hardel.leafs.fabric.LeafsPreLaunch"
+			"fr.hardel.leafs.LeafsPreLaunch"
 		],
 		"main": [
-			"fr.hardel.leafs.fabric.LeafsFabric"
+			"fr.hardel.leafs.Leafs"
 		]
 	},
 	"mixins": [
-		"leafs.mixins.json",
-		"leafs.fabric.mixins.json"
+		"leafs.mixins.json"
 	],
 	"breaks": {
 		"c2me": "*",

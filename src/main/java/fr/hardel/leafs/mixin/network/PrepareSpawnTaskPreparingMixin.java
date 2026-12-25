@@ -1,8 +1,9 @@
 package fr.hardel.leafs.mixin.network;
 
-import fr.hardel.leafs.network.SpawnEntityWait;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.network.config.PrepareSpawnTask;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,7 +27,8 @@ public abstract class PrepareSpawnTaskPreparingMixin {
 
     @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/progress/LevelLoadListener;finish(Lnet/minecraft/server/level/progress/LevelLoadListener$Stage;)V"), cancellable = true)
     private void leafs$holdForSpawnEntities(CallbackInfoReturnable<Object> callbackInfo) {
-        if (SpawnEntityWait.shouldHold(spawnLevel, spawnPosition.join(), PrepareSpawnTask.PREPARE_CHUNK_RADIUS)) {
+        ChunkPos center = ChunkPos.containing(BlockPos.containing(spawnPosition.join()));
+        if (ChunkPos.rangeClosed(center, PrepareSpawnTask.PREPARE_CHUNK_RADIUS).anyMatch(chunk -> !spawnLevel.areEntitiesLoaded(chunk.pack()))) {
             callbackInfo.setReturnValue(null);
         }
     }

@@ -2,7 +2,6 @@ package fr.hardel.leafs.mixin.entity;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import fr.hardel.leafs.entity.TrackedPairingRefresh;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerPlayerConnection;
@@ -33,7 +32,8 @@ public abstract class TrackedEntityMixin {
     @WrapOperation(method = "updatePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerEntity;addPairing(Lnet/minecraft/server/level/ServerPlayer;)V"))
     private void leafs$freshBaseOnFirstPairing(ServerEntity serverEntity, ServerPlayer player, Operation<Void> original) {
         if (this.seenBy.size() == 1) {
-            ((TrackedPairingRefresh) serverEntity).leafs$refreshPairingBase();
+            serverEntity.positionCodec.setBase(serverEntity.entity.trackingPosition());
+            serverEntity.lastSentMovement = serverEntity.entity.getDeltaMovement();
         }
 
         original.call(serverEntity, player);

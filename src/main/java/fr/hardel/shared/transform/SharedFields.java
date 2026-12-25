@@ -7,10 +7,6 @@ import org.objectweb.asm.tree.FieldNode;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * The fields every game thread can reach: the static fields, and the fields of an object the whole world shares, a block, an item, saved data,
- * an enum constant or a class holding its own instance. A block entity or an entity belongs to one region, its fields are never shared.
- */
 final class SharedFields {
     private static final Set<String> SHARED_BASES = Set.of("net/minecraft/world/level/block/Block", "net/minecraft/world/item/Item", "net/minecraft/world/level/saveddata/SavedData");
     private static final String OBJECT = "java/lang/Object";

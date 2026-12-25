@@ -54,7 +54,6 @@ public abstract class ChunkHolderMixin implements SavedEpochAccess {
         }
     }
 
-    // The light engine marks its changes from its own threads, and the owner broadcasts them.
     @WrapMethod(method = "sectionLightChanged")
     private boolean leafs$markLightUnderTheMonitor(LightLayer layer, int chunkY, Operation<Boolean> original) {
         synchronized (leafs$lightMarks) {

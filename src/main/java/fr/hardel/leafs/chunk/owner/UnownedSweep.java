@@ -4,7 +4,6 @@ import fr.hardel.leafs.chunk.holder.HolderTable;
 import fr.hardel.leafs.chunk.pool.ChunkPool;
 import fr.hardel.leafs.chunk.ticket.TicketTimeoutIndex;
 import fr.hardel.leafs.ticking.LevelRegions;
-import fr.hardel.leafs.world.ChangedChunksAccess;
 import fr.hardel.leafs.world.ChunkBroadcasts;
 import fr.hardel.leafs.world.ChunkSaves;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -66,8 +65,7 @@ public final class UnownedSweep {
     }
 
     private void purgeTimeouts() {
-        int shift = regions.regionizer().sectionShift();
-        timeouts.purge(section -> !owners.covered(ChunkPos.getX(section) << shift, ChunkPos.getZ(section) << shift));
+        timeouts.purge(this::unowned);
     }
 
     private void saveEagerly() {
@@ -115,7 +113,7 @@ public final class UnownedSweep {
     }
 
     private void broadcast() {
-        Set<ChunkHolder> changed = ((ChangedChunksAccess) level.getChunkSource()).leafs$changedHolders();
+        Set<ChunkHolder> changed = level.getChunkSource().chunkHoldersToBroadcast;
         for (ChunkHolder holder : changed) {
             long chunkKey = holder.getPos().pack();
             if (unowned(chunkKey) && changed.remove(holder)) {

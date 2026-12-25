@@ -8,7 +8,6 @@ import fr.hardel.leafs.entity.RegionEntities;
 import fr.hardel.leafs.metrics.StageTimings;
 import fr.hardel.leafs.metrics.TickStages;
 import fr.hardel.leafs.network.RegionNetworkTick;
-import fr.hardel.leafs.region.CoordinateKey;
 import fr.hardel.leafs.region.Region;
 import fr.hardel.leafs.ticking.LevelRegions;
 import fr.hardel.leafs.ticking.RegionTickData;
@@ -26,6 +25,7 @@ import net.minecraft.world.TickRateManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.BlockEventData;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.LocalMobCapCalculator;
 import net.minecraft.world.level.NaturalSpawner;
@@ -33,7 +33,6 @@ import net.minecraft.world.level.chunk.LevelChunk;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.LongPredicate;
 
 public final class RegionTickBody {
     private static final int EMPTY_LEVEL_ENTITY_SKIP_TICKS = 300;
@@ -58,9 +57,7 @@ public final class RegionTickBody {
         inbox.drain(shareOf(tasksDeadlineNanos, 1));
         stages.mark(TickStages.regionTasks);
         LevelChunks chunks = LevelChunks.of(level);
-        int shift = regions.regionizer().sectionShift();
-        LongPredicate mine = section -> regions.tickerAt(CoordinateKey.x(section) << shift, CoordinateKey.z(section) << shift) == Thread.currentThread();
-        chunks.timeouts().purge(mine);
+        chunks.timeouts().purge(chunk -> regions.tickerAt(ChunkPos.getX(chunk), ChunkPos.getZ(chunk)) == Thread.currentThread());
         RegionTime time = worldData.time();
         RegionChunks owned = worldData.chunks();
         owned.refresh(region, level, time);
@@ -89,7 +86,7 @@ public final class RegionTickBody {
             stages.mark(TickStages.regionChunkTick);
         }
 
-        ChunkBroadcasts.held(((ChangedChunksAccess) level.getChunkSource()).leafs$changedHolders(), chunks.owners());
+        ChunkBroadcasts.held(level.getChunkSource().chunkHoldersToBroadcast, chunks.owners());
         stages.mark(TickStages.regionBroadcast);
         RegionEntityTracking.pair(level, owned, entities);
         stages.mark(TickStages.regionTracking);

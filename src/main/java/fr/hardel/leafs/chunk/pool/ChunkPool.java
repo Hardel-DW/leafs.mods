@@ -34,12 +34,12 @@ public final class ChunkPool implements Executor {
     private final BiConsumer<ChunkTask, Throwable> failures;
     private volatile boolean running = true;
 
-    public ChunkPool(ThreadGroup serverThreads, int threads, int priorities, BiConsumer<ChunkTask, Throwable> failures) {
+    public ChunkPool(int threads, int priorities, BiConsumer<ChunkTask, Throwable> failures) {
         this.buckets = new PriorityBuckets(priorities);
         this.failures = failures;
         List<Thread> started = new ArrayList<>(threads);
         for (int index = 1; index <= threads; index++) {
-            Thread worker = new ChunkWorker(serverThreads, this::work, index);
+            Thread worker = new ChunkWorker(this::work, index);
             started.add(worker);
             worker.start();
         }

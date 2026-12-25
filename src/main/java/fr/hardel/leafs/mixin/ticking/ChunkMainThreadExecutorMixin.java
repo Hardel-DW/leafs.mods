@@ -2,7 +2,7 @@ package fr.hardel.leafs.mixin.ticking;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import fr.hardel.leafs.ticking.ChunkPumpAccess;
+import fr.hardel.leafs.entity.LevelBoundAccess;
 import fr.hardel.leafs.ticking.LevelRegions;
 import fr.hardel.leafs.ticking.RegionBorrow;
 import fr.hardel.leafs.ticking.TickingManager;
@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(targets = "net.minecraft.server.level.ServerChunkCache$MainThreadExecutor")
-public abstract class ChunkMainThreadExecutorMixin implements ChunkPumpAccess {
+public abstract class ChunkMainThreadExecutorMixin implements LevelBoundAccess {
     @Unique
     private ServerLevel leafs$level;
 

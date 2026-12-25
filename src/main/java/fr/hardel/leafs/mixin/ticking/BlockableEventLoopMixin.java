@@ -2,7 +2,7 @@ package fr.hardel.leafs.mixin.ticking;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import fr.hardel.leafs.ticking.ChunkPumpAccess;
+import fr.hardel.leafs.entity.LevelBoundAccess;
 import fr.hardel.leafs.ticking.RegionBorrow;
 import fr.hardel.leafs.ticking.TickingManager;
 import fr.hardel.leafs.thread.GameThreads;
@@ -26,7 +26,7 @@ public abstract class BlockableEventLoopMixin {
 
     @WrapMethod(method = "doRunTask")
     private void leafs$lockDuringTheTask(Runnable task, Operation<Void> original) {
-        if (GameThreads.isRegionWorker() || !((Object) this instanceof MinecraftServer || (Object) this instanceof ChunkPumpAccess)) {
+        if (GameThreads.isRegionWorker() || !((Object) this instanceof MinecraftServer || (Object) this instanceof LevelBoundAccess)) {
             original.call(task);
             return;
         }

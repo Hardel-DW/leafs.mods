@@ -61,7 +61,6 @@ public abstract class ServerChunkCacheMixin {
             RegionBorrow.atContact(regions, x, z);
         }
 
-        // Only a chunk of its own region is remembered: the thread holds it for the whole tick, so reading it again asks nobody.
         if (tick != null && targetStatus == ChunkStatus.FULL && chunk instanceof LevelChunk full && regions.regionizer().regionAt(x, z) == tick.region()) {
             tick.remember(full);
         }
@@ -81,7 +80,6 @@ public abstract class ServerChunkCacheMixin {
         mark.run();
     }
 
-    // Until its regions are live, the level runs the vanilla way and its server thread applies the loading graph in place.
     @WrapMethod(method = "runDistanceManagerUpdates")
     private boolean leafs$vanillaUpdatesUntilLive(Operation<Boolean> original) {
         if (LevelRegions.of(this.level).live()) {

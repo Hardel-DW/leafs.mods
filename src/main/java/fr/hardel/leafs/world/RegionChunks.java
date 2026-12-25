@@ -90,7 +90,6 @@ public final class RegionChunks {
         return new Read(holder, chunk, chunk != null && level.shouldTickBlocksAt(pos.pack()), entities);
     }
 
-    /** A section that left the region takes its chunks with it. */
     public void forget(long section) {
         List<Read> reads = sections.remove(section);
         if (reads == null) {

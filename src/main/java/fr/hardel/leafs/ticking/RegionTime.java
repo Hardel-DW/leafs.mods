@@ -10,7 +10,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The game time of a region and its tick state, both advanced by the region tick as vanilla advances the server ones. */
 public final class RegionTime {
     private final TickRateManager rate = new TickRateManager();
     private volatile long tick;
@@ -81,7 +80,6 @@ public final class RegionTime {
         }
     }
 
-    /** A sprint runs its ticks back to back. */
     public long nextStartDelayNanos() {
         return sprintLeft > 0 ? 0L : rate.nanosecondsPerTick();
     }
@@ -103,7 +101,6 @@ public final class RegionTime {
         return timeOf(level, ((ClockedTicks) ticks).leafs$clock());
     }
 
-    /** Writes the ticks in another time, each keeping its delay. */
     public static void retime(LevelChunkTicks<?> ticks, Level level, @Nullable RegionTime clock) {
         long offset = timeOf(level, clock) - now(ticks, level);
         ((ClockedTicks) ticks).leafs$clock(clock);
@@ -116,7 +113,6 @@ public final class RegionTime {
         return clock == null ? level.getLevelData().getGameTime() : clock.tick;
     }
 
-    /** Polls only what a peek found, as vanilla's LevelTicks does: Lithium replaces poll() and relies on it. */
     private static <T> void shift(LevelChunkTicks<T> ticks, long offset) {
         List<ScheduledTick<T>> shifted = new ArrayList<>();
         for (ScheduledTick<T> tick = ticks.peek(); tick != null; tick = ticks.peek()) {

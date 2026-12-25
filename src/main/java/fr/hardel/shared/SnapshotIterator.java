@@ -7,10 +7,6 @@ import java.util.Collection;
 import java.util.Iterator;
 import java.util.Map;
 
-/**
- * Walks a copy, and removes from the live collection what it last returned. A plain Iterator is this class itself, read by direct calls:
- * a mod walking a shared list with a for loop pays no reflection. Only a richer iterator, a ListIterator or a fastutil one, goes through a proxy.
- */
 final class SnapshotIterator implements Iterator<Object>, InvocationHandler {
     private final Object lock;
     private final Object live;
@@ -24,7 +20,6 @@ final class SnapshotIterator implements Iterator<Object>, InvocationHandler {
         this.copy = copy;
     }
 
-    /** A spliterator only reads, it walks the copy as it is. */
     static Object over(Object lock, Object live, Class<?> api, Object walk) {
         if (!(walk instanceof Iterator<?> iterator)) {
             return walk;

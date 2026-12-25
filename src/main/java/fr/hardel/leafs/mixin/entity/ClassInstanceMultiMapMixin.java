@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/** Priority 1100: the wraps land after Lithium's overwrite of find. */
 @Mixin(value = ClassInstanceMultiMap.class, priority = 1100)
 public abstract class ClassInstanceMultiMapMixin<T> {
 

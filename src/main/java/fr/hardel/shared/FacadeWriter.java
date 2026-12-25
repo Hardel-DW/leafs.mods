@@ -18,10 +18,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * Writes the facade of a collection class: a subclass whose public methods hold its monitor and call the original.
- * Views come back as {@link LockedView} proxies, forEach walks a copy outside the monitor, and compute methods share the collection they create.
- */
 final class FacadeWriter implements Opcodes {
     private static final String NAME = "fr/hardel/shared/SharedFacade";
     private static final String OBJECT = "java/lang/Object";
@@ -99,7 +95,6 @@ final class FacadeWriter implements Opcodes {
         code.visitEnd();
     }
 
-    /** The copy stays until a method that may change the collection drops it: a collection read every tick is copied once. */
     private void writeSnapshot(ClassWriter writer) {
         writer.visitField(ACC_PRIVATE, COPY, OBJECT_DESCRIPTOR, null, null).visitEnd();
         Label kept = new Label();
@@ -173,7 +168,6 @@ final class FacadeWriter implements Opcodes {
         code.visitInsn(Type.getReturnType(descriptor).getOpcode(IRETURN));
     }
 
-    /** Like a view, a caller holding the monitor walks the original: a copy constructor like ArrayDeque(Collection) walks the facade it copies. */
     private void writeWalk(ClassWriter writer, Method method, String descriptor) {
         Label outside = new Label();
         MethodVisitor code = writer.visitMethod(ACC_PUBLIC, method.getName(), descriptor, null, null);
@@ -194,7 +188,6 @@ final class FacadeWriter implements Opcodes {
         code.visitEnd();
     }
 
-    /** A for loop of a mod walks the copy: the same method called on the copy, with remove reaching the facade. The original class calling itself walks itself. */
     private void writeIterator(ClassWriter writer, Method method, String descriptor) {
         Label outside = new Label();
         String result = Type.getInternalName(method.getReturnType());
@@ -259,7 +252,6 @@ final class FacadeWriter implements Opcodes {
         code.visitEnd();
     }
 
-    /** The value the compute method returns is the one stored, so sharing it and storing it back covers maps of collections. */
     private void writeNesting(MethodVisitor code, Method method, String descriptor, Optional<Method> put) {
         invokeOriginal(code, method.getName(), descriptor);
         if (put.isEmpty()) {

@@ -17,7 +17,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
@@ -80,7 +79,6 @@ public final class ChunkLevels {
         return !dirty.isEmpty() || ripe();
     }
 
-
     private boolean ripe() {
         long oldestOpen = epochs.oldestOpen();
         for (Section section : held) {
@@ -121,7 +119,6 @@ public final class ChunkLevels {
         });
     }
 
-    // Applies the pending decreases of the chunk's section, never an increase, then runs the body under its stripes.
     public <T> T settled(int chunkX, int chunkZ, LevelListener listener, Supplier<T> body) {
         long key = Section.keyOf(chunkX, chunkZ);
         boolean[] marked = around(key);
@@ -171,7 +168,6 @@ public final class ChunkLevels {
         }
     }
 
-    // A change reaches at most one section away, so the stripes around every center cover the whole propagation.
     private static boolean[] around(long... centerKeys) {
         boolean[] marked = new boolean[STRIPES];
         for (long centerKey : centerKeys) {

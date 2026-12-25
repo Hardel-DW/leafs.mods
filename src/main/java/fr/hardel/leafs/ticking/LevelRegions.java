@@ -12,7 +12,6 @@ import fr.hardel.leafs.region.Regionizer;
 import fr.hardel.leafs.world.RegionTickBody;
 import fr.hardel.leafs.world.RegionWorldData;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import it.unimi.dsi.fastutil.longs.LongList;
 import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -251,7 +250,7 @@ public final class LevelRegions implements RegionCallbacks<RegionTickData>, Leve
     }
 
     @Override
-    public void merge(Region<RegionTickData> from, Region<RegionTickData> into, LongList movedChunks) {
+    public void merge(Region<RegionTickData> from, Region<RegionTickData> into) {
         if (body != null) {
             into.data().worldData().forgetEpoch();
         }

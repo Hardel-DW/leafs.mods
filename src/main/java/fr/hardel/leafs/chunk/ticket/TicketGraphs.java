@@ -52,7 +52,6 @@ public final class TicketGraphs {
         }
     }
 
-    // One pool task per graph at a time; a drain that published asks again, since its listener may have written the other graphs.
     private final class Drain {
         private final ChunkLevels graph;
         private final Supplier<LevelListener> listener;

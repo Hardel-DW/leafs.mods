@@ -90,7 +90,6 @@ public final class ChunkOwners implements Router {
         submit(chunkX, chunkZ, Work.GAME, task);
     }
 
-    /** A chunk below FULL is in no tick: a pool worker builds it under its own claim whatever its region does. What the build hands back runs once the chunk is released, with no thread standing on it. */
     public void build(int chunkX, int chunkZ, Supplier<Runnable> building) {
         if (holds(chunkX, chunkZ) || !regions.live()) {
             submit(chunkX, chunkZ, Work.CHUNK, () -> building.get().run());
@@ -99,7 +98,6 @@ public final class ChunkOwners implements Router {
 
         placement.onPool(ChunkTask.Kind.OWNER, ChunkStatus.FULL, chunkX, chunkZ, 0, () -> buildOnPool(chunkX, chunkZ, building));
     }
-
 
     public void later(int chunkX, int chunkZ, Work work, Runnable task) {
         if (!regions.live()) {

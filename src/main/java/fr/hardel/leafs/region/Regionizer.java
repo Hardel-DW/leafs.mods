@@ -4,9 +4,7 @@ import fr.hardel.excess.ConcurrentLong2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
-import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongIterator;
-import it.unimi.dsi.fastutil.longs.LongList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 import java.util.ArrayList;
@@ -160,14 +158,6 @@ public final class Regionizer<R> {
         }
     }
 
-    int sectionCountOf(Region<R> region) {
-        return readCount(region.sectionKeys::size);
-    }
-
-    int deadSectionCountOf(Region<R> region) {
-        return readCount(region.deadSectionKeys::size);
-    }
-
     int chunkCountOf(Region<R> region) {
         return readCount(() -> sumChunkCounts(region));
     }
@@ -181,7 +171,7 @@ public final class Regionizer<R> {
         }
     }
 
-    private int readCount(IntSupplier count) {
+    int readCount(IntSupplier count) {
         long stamp = lock.readLock();
         try {
             return count.getAsInt();
@@ -322,7 +312,6 @@ public final class Regionizer<R> {
         return region;
     }
 
-    // A region that waited took its target in, or was held while its merges settled: nothing else puts it back in the schedule.
     private void resume(Region<R> region) {
         if (!region.waitsForMerge || !region.mergeIntoLater.isEmpty() || region.state() == RegionState.DEAD || region.state() == RegionState.TICKING) {
             return;
@@ -339,12 +328,8 @@ public final class Regionizer<R> {
         from.mergeIntoLater.remove(into);
         into.expectingMergeFrom.remove(from);
 
-        LongList movedChunks = new LongArrayList();
         for (LongIterator iterator = from.sectionKeys.iterator(); iterator.hasNext(); ) {
-            long key = iterator.nextLong();
-            RegionSection<R> section = sections.get(key);
-            section.forEachChunkKey(movedChunks::add);
-            assign(section, into);
+            assign(sections.get(iterator.nextLong()), into);
         }
 
         into.deadSectionKeys.addAll(from.deadSectionKeys);
@@ -371,7 +356,7 @@ public final class Regionizer<R> {
         if (fromWasSchedulable) {
             callbacks.onRegionInactive(from);
         }
-        callbacks.merge(from, into, movedChunks);
+        callbacks.merge(from, into);
         regionsById.remove(from.id());
         callbacks.onRegionDestroy(from);
     }
@@ -413,7 +398,7 @@ public final class Regionizer<R> {
     private void removeDeadSections(Region<R> region) {
         for (LongIterator iterator = region.deadSectionKeys.iterator(); iterator.hasNext(); ) {
             long key = iterator.nextLong();
-            sections.remove(key).clearRegion();
+            sections.remove(key).setRegion(null);
             region.sectionKeys.remove(key);
             callbacks.released(region, key);
         }
@@ -481,7 +466,7 @@ public final class Regionizer<R> {
             }
         }
 
-        RegionSection<R> section = new RegionSection<>(key, sectionShift, nonEmptyNeighbours);
+        RegionSection<R> section = new RegionSection<>(key, nonEmptyNeighbours);
         sections.put(key, section);
 
         return section;
@@ -506,7 +491,6 @@ public final class Regionizer<R> {
 
         return region;
     }
-
 
     private void linkDeferredMerge(Region<R> from, Region<R> into) {
         if (from.mergeIntoLater.add(into)) {

@@ -8,7 +8,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import fr.hardel.excess.ConcurrentLong2ObjectMap;
 import fr.hardel.excess.ConcurrentLongSet;
 import fr.hardel.leafs.entity.EntityManagerAccess;
-import fr.hardel.leafs.entity.EntitySectionVisibilityAccess;
 import fr.hardel.leafs.entity.RegionEntityPersistence;
 import fr.hardel.leafs.ticking.TickingManager;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -87,7 +86,7 @@ public abstract class PersistentEntitySectionManagerMixin<T extends EntityAccess
         Long2ObjectMap<Visibility> visibility = new ConcurrentLong2ObjectMap<>();
         visibility.defaultReturnValue(Visibility.HIDDEN);
         this.chunkVisibility = visibility;
-        ((EntitySectionVisibilityAccess) this.sectionStorage).leafs$bindInitialVisibility(visibility);
+        this.sectionStorage.intialSectionVisibility = visibility;
         Long2ObjectMap<PersistentEntitySectionManager.ChunkLoadStatus> statuses = new ConcurrentLong2ObjectMap<>();
         statuses.defaultReturnValue(PersistentEntitySectionManager.ChunkLoadStatus.FRESH);
         this.chunkLoadStatuses = statuses;
@@ -123,7 +122,6 @@ public abstract class PersistentEntitySectionManagerMixin<T extends EntityAccess
         }
     }
 
-    /** The saving thread runs the routed deliveries in line, or saveAll waits on them forever. */
     @WrapOperation(method = "saveAll", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/entity/PersistentEntitySectionManager;processPendingLoads()V"))
     private void leafs$drainDeliveriesWhileSavingAll(PersistentEntitySectionManager<?> manager, Operation<Void> original) {
         leafs$persistence.drainPendingLoadsInline();

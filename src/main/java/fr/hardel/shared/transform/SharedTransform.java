@@ -8,7 +8,7 @@ import java.util.Set;
 
 public final class SharedTransform {
     private static final int CONSTANT_CLASS = 7;
-    private static final List<String> PLATFORM = List.of("java/", "javax/", "jdk/", "sun/", "com/sun/", "net/minecraft/", "com/mojang/", "net/fabricmc/", "net/neoforged/",
+    private static final List<String> PLATFORM = List.of("java/", "javax/", "jdk/", "sun/", "com/sun/", "net/minecraft/", "com/mojang/", "net/fabricmc/",
         "org/spongepowered/", "com/llamalad7/", "org/objectweb/", "fr/hardel/", "it/unimi/dsi/fastutil/", "com/google/");
 
     private SharedTransform() {
@@ -22,7 +22,6 @@ public final class SharedTransform {
         return PLATFORM.stream().noneMatch(internalName::startsWith);
     }
 
-    /** Reads only the constant pool: a class that names no collection type builds none. */
     public static boolean mayRewrite(byte[] classBytes) {
         ClassReader reader = new ClassReader(classBytes);
         char[] buffer = new char[reader.getMaxStringLength()];
@@ -34,12 +33,6 @@ public final class SharedTransform {
         }
 
         return false;
-    }
-
-    public static boolean wouldRewrite(byte[] classBytes, Supers supers) {
-        ClassNode node = new ClassNode();
-        new ClassReader(classBytes).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        return apply(node, supers);
     }
 
     public static boolean apply(ClassNode node, Supers supers) {

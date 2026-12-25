@@ -2,12 +2,11 @@ package fr.hardel.leafs.mixin.world;
 
 import java.util.concurrent.ConcurrentHashMap;
 import org.spongepowered.asm.mixin.Mutable;
-import fr.hardel.leafs.world.ChangedChunksAccess;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import fr.hardel.leafs.entity.LevelBoundAccess;
 import fr.hardel.leafs.entity.PlayerMoveAccess;
 import fr.hardel.leafs.metrics.TickStages;
-import fr.hardel.leafs.ticking.ChunkPumpAccess;
 import fr.hardel.leafs.ticking.LevelRegions;
 
 import fr.hardel.leafs.ticking.TickingManager;
@@ -29,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Set;
 
 @Mixin(ServerChunkCache.class)
-public abstract class ServerChunkCacheMixin implements ChangedChunksAccess {
+public abstract class ServerChunkCacheMixin {
 
     @Shadow
     @Final
@@ -43,15 +42,10 @@ public abstract class ServerChunkCacheMixin implements ChangedChunksAccess {
     @Final
     private Set<ChunkHolder> chunkHoldersToBroadcast;
 
-    @Override
-    public Set<ChunkHolder> leafs$changedHolders() {
-        return chunkHoldersToBroadcast;
-    }
-
     @Inject(method = "<init>", at = @At("TAIL"))
     private void leafs$bindPumpLevel(CallbackInfo callbackInfo) {
         ServerChunkCache self = (ServerChunkCache) (Object) this;
-        ((ChunkPumpAccess) (Object) self.mainThreadProcessor).leafs$bindLevel(this.level);
+        ((LevelBoundAccess) (Object) self.mainThreadProcessor).leafs$bindLevel(this.level);
         this.chunkHoldersToBroadcast = ConcurrentHashMap.newKeySet();
     }
 
@@ -78,11 +72,6 @@ public abstract class ServerChunkCacheMixin implements ChangedChunksAccess {
     @Inject(method = "tick(Ljava/util/function/BooleanSupplier;Z)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerChunkCache;runDistanceManagerUpdates()Z", shift = At.Shift.AFTER), require = 0)
     private void leafs$markPurgeStage(CallbackInfo callbackInfo) {
         TickingManager.of(this.level.getServer()).markSerial(this.level, TickStages.serialPurge);
-    }
-
-    @Inject(method = "tick(Ljava/util/function/BooleanSupplier;Z)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;tick(Ljava/util/function/BooleanSupplier;)V", shift = At.Shift.AFTER), require = 0)
-    private void leafs$markUnloadsStage(CallbackInfo callbackInfo) {
-        TickingManager.of(this.level.getServer()).markSerial(this.level, TickStages.serialUnloads);
     }
 
     @WrapOperation(method = "tickChunks()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerChunkCache;broadcastChangedChunks(Lnet/minecraft/util/profiling/ProfilerFiller;)V"))

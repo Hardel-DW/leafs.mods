@@ -126,7 +126,6 @@ public final class LevelChunks {
         return steps;
     }
 
-    /** The FULL step: the chunk is built beside its region and turns FULL once released. Whatever follows reaches its owner through the executors of the holder. */
     public CompletableFuture<ChunkAccess> promote(ChunkPos pos, Supplier<ChunkAccess> build) {
         CompletableFuture<ChunkAccess> full = new CompletableFuture<>();
         owners.build(pos.x(), pos.z(), () -> built(build, full));

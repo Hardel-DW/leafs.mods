@@ -6,7 +6,6 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 
-/** Vanilla's server queue never runs in a Leafs wait: a head pumping it runs the next head, whose wait nests inside the first. */
 public final class OwnWork {
     public static final BooleanSupplier NO_HELP = () -> false;
     private static final long PARK_NANOS = 50_000L;

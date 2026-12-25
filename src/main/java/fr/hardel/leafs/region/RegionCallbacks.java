@@ -1,7 +1,6 @@
 package fr.hardel.leafs.region;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import it.unimi.dsi.fastutil.longs.LongList;
 
 import java.util.List;
 
@@ -17,9 +16,8 @@ public interface RegionCallbacks<R> {
 
     void onRegionInactive(Region<R> region);
 
-    void merge(Region<R> from, Region<R> into, LongList movedChunks);
+    void merge(Region<R> from, Region<R> into);
 
-    /** A dead section left a region that lives on. */
     void released(Region<R> region, long sectionKey);
 
     void split(Region<R> parent, Long2ObjectMap<Region<R>> sectionToChild, List<Region<R>> children);

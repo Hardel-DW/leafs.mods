@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.Mixin;
 
 import java.util.Locale;
 
-// Each region keeps its own tick time, so the query only shows what the whole game shares.
 @Mixin(TickCommand.class)
 public abstract class TickCommandMixin {
     @WrapMethod(method = "tickQuery")

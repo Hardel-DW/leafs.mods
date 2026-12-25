@@ -18,8 +18,10 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.ToIntFunction;
@@ -159,12 +161,24 @@ public record LeafsConfig(int regionThreads, int chunkThreads, int sectionSize, 
     }
 
     public static void register(Path configDir, Path gameDir) {
-        file = configDir.resolve(Leafs.MOD_ID + ".json");
+        file = configDir.resolve("%s.json".formatted(Leafs.MOD_ID));
         if (Files.notExists(file)) {
-            new ServerProperties(gameDir.resolve("server.properties")).set("sync-chunk-writes", "false");
+            writeServerProperty(gameDir.resolve("server.properties"), "sync-chunk-writes", "false");
         }
 
         instance = load(file);
+    }
+
+    static void writeServerProperty(Path propertiesFile, String key, String value) {
+        try {
+            List<String> lines = Files.notExists(propertiesFile) ? new ArrayList<>() : new ArrayList<>(Files.readAllLines(propertiesFile));
+            String prefix = "%s=".formatted(key);
+            lines.removeIf(line -> line.startsWith(prefix));
+            lines.add("%s%s".formatted(prefix, value));
+            Files.write(propertiesFile, lines);
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Unable to update %s".formatted(propertiesFile), exception);
+        }
     }
 
     public static LeafsConfig get() {

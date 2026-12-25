@@ -55,10 +55,9 @@ final class Section {
         }
     }
 
-    // Decreases pass at once, increases once every tick open at their write has ended. Returns whether some stay held.
     boolean takeVisible(long oldestOpen, Long2ByteMap changes) {
         synchronized (pending) {
-            for (ObjectIterator<Short2LongMap.Entry> iterator = pending.short2LongEntrySet().fastIterator(); iterator.hasNext(); ) {
+            for (ObjectIterator<Short2LongMap.Entry> iterator = pending.short2LongEntrySet().fastIterator(); iterator.hasNext();) {
                 Short2LongMap.Entry entry = iterator.next();
                 int index = entry.getShortKey() & 0xFFFF;
                 int level = (int) (entry.getLongValue() & 0xFF);
@@ -69,7 +68,7 @@ final class Section {
             }
 
             long oldest = Long.MAX_VALUE;
-            for (LongIterator iterator = pending.values().iterator(); iterator.hasNext(); ) {
+            for (LongIterator iterator = pending.values().iterator(); iterator.hasNext();) {
                 oldest = Math.min(oldest, iterator.nextLong() >> Byte.SIZE);
             }
 
