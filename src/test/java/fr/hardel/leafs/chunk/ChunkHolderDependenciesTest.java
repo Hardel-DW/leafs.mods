@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ExtendWith(MinecraftBootstrap.class)
 class ChunkHolderDependenciesTest {
-    /** 2026-09-16: the light of two chunks of one send radius is registered by two owners; the barrier kept one, the sender shipped a dark chunk. */
     @Test
     void twoLightsAddedAtOnceBothHoldTheSendBarrier() throws InterruptedException {
         ChunkHolder holder = holder();

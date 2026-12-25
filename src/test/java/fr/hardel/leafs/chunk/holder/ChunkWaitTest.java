@@ -12,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ChunkWaitTest {
     private final List<String> released = new ArrayList<>();
 
-    /** 2026-09-06: the portal spiral re-read the same nether chunks, each unloaded as soon as its wait ended; vanilla keeps them until its tick ends. */
     @Test
     void aDemandLivesUntilTheTickEnds() {
         WorldTickContext tick = WorldTickContext.enter(null, null, null);

@@ -16,14 +16,13 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public final class GameThreadTest {
     private static final BlockPos CHEST = new BlockPos(1, 1, 1);
-    private final Map<ChunkPos, String> seen = new ConcurrentHashMap<>();
+    private static final String SERVER_THREAD = "server true, packets true, named server";
+    private final Map<ChunkPos, Load> loads = new ConcurrentHashMap<>();
 
     public GameThreadTest() {
-        ServerChunkEvents.CHUNK_LOAD.register((level, chunk, _) -> seen.put(chunk.getPos(), identity(level.getServer())));
+        ServerChunkEvents.CHUNK_LOAD.register((level, chunk, newlyGenerated) -> loads.putIfAbsent(chunk.getPos(), new Load(identity(level.getServer()), newlyGenerated)));
     }
 
-    /** 2026-10-16: Open Parties and Claims crashed, its entity hook ran on a chunk worker building a FULL chunk that answered isSameThread false.
-     * A ticket alone, so the server thread never builds the chunk itself. */
     @GameTest(maxTicks = HangGuard.TICKS)
     public void aModHookOfAChunkBuildSeesTheServerThread(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -32,10 +31,18 @@ public final class GameThreadTest {
         level.getChunkSource().updateChunkForced(far, true);
 
         helper.succeedWhen(() -> {
-            helper.assertTrue(seen.containsKey(far), "CHUNK_LOAD fired for %s".formatted(far));
-            helper.assertValueEqual(seen.get(far), "server true, packets true, named server", "identity seen by the CHUNK_LOAD of %s".formatted(far));
+            assertGeneratedOnTheServerThread(helper, far);
             level.getChunkSource().updateChunkForced(far, false);
         });
+    }
+
+    @GameTest(maxTicks = HangGuard.TICKS)
+    public void aChunkLoadedByAModFiresTheLoadEvents(GameTestHelper helper) {
+        ChunkPos origin = ChunkPos.containing(helper.absolutePos(BlockPos.ZERO));
+        ChunkPos far = new ChunkPos(origin.x() + 64, origin.z());
+        helper.getLevel().getChunk(far.x(), far.z());
+
+        helper.succeedWhen(() -> assertGeneratedOnTheServerThread(helper, far));
     }
 
     @GameTest(maxTicks = HangGuard.TICKS)
@@ -54,8 +61,18 @@ public final class GameThreadTest {
         });
     }
 
+    private void assertGeneratedOnTheServerThread(GameTestHelper helper, ChunkPos chunk) {
+        Load load = loads.get(chunk);
+        helper.assertTrue(load != null, "CHUNK_LOAD fired for %s".formatted(chunk));
+        helper.assertTrue(load.newlyGenerated(), "CHUNK_LOAD reported %s as newly generated".formatted(chunk));
+        helper.assertValueEqual(load.identity(), SERVER_THREAD, "identity seen by the CHUNK_LOAD of %s".formatted(chunk));
+    }
+
     private static String identity(MinecraftServer server) {
         String name = Thread.currentThread().getName().toLowerCase(Locale.ROOT).contains("server") ? "named server" : "not named server";
         return "server %s, packets %s, %s".formatted(server.isSameThread(), server.packetProcessor().isSameThread(), name);
+    }
+
+    private record Load(String identity, boolean newlyGenerated) {
     }
 }

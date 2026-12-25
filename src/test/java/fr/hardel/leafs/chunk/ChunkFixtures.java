@@ -55,7 +55,7 @@ public final class ChunkFixtures {
     }
 
     public static ChunkPool pool(int threads) {
-        return new ChunkPool(Thread.currentThread().getThreadGroup(), threads, ChunkPool.PRIORITIES, (_, _) -> { });
+        return new ChunkPool(threads, ChunkPool.PRIORITIES, (_, _) -> { });
     }
 
     public static ChunkOwners owners(ChunkPool pool, ChunkOwners.Regions regions, ChunkOwners.Taker taker, GlobalScheduler server, Urgency urgency) {

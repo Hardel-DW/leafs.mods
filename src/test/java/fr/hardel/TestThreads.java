@@ -4,7 +4,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
 
-/** A test waits for a state, never for a duration: a bug that blocks shows as a hang, never as a timeout that a slow machine could also reach. */
 public final class TestThreads {
     private TestThreads() {
     }
@@ -24,7 +23,6 @@ public final class TestThreads {
         }
     }
 
-    /** The thread waits on what the test holds, or it ended without waiting. */
     public static void awaitParked(Thread thread) {
         until(() -> switch (thread.getState()) {
             case BLOCKED, WAITING, TIMED_WAITING, TERMINATED -> true;

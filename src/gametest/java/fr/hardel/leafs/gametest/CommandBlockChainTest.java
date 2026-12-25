@@ -12,7 +12,6 @@ import net.minecraft.world.level.block.entity.CommandBlockEntity;
 public final class CommandBlockChainTest {
     private static final int LINKS = 4;
 
-    /** 2026-09-23: a region sent each command to the server thread and answered false at once, so the chain stopped after its first link. */
     @GameTest(maxTicks = HangGuard.TICKS)
     public void aPoweredChainRunsEveryLink(GameTestHelper helper) {
         place(helper, new BlockPos(0, 1, 0), Blocks.COMMAND_BLOCK, false);

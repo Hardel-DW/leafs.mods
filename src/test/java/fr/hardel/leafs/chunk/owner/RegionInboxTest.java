@@ -62,7 +62,6 @@ class RegionInboxTest {
         assertEquals(List.of("first", "second"), ran);
     }
 
-    /** 2026-09-06: two block writes posted in order ran last to first, the second nested inside the wait of the first, and erased a fresh nether portal. */
     @Test
     void gameWorkWaitsItsTurnWhileChunkWorkRunsInsideAWait() {
         inbox.post(0, 0, Work.GAME, () -> {
@@ -81,7 +80,6 @@ class RegionInboxTest {
         assertEquals(List.of("publication", "write air", "air written", "write portal"), ran);
     }
 
-    /** 2026-10-06: a mob waited for one chunk and its region ran the 16 000 tasks of its inbox, then 2 500 fresh chunks ticked their blocks at once. */
     @Test
     void aWaitRunsOneTaskAtATime() {
         inbox.post(0, 0, Work.CHUNK, () -> ran.add("first"));
@@ -100,7 +98,6 @@ class RegionInboxTest {
         assertEquals(List.of("publication", "write"), ran);
     }
 
-    /** 2026-09-05: a publication waited for a neighbour whose own publication sat behind it in the same pass, forever. */
     @Test
     void aTaskThatDrainsWhileRunningReachesWhatWasPostedAfterIt() {
         inbox.post(0, 0, Work.CHUNK, () -> {

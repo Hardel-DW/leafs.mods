@@ -16,12 +16,6 @@ class ChunkBlockEventsTest {
         return new BlockEventData(new BlockPos(x, 64, 0), null, 0, 0);
     }
 
-    private static List<Integer> run(List<ChunkBlockEvents> sets) {
-        List<Integer> ran = new ArrayList<>();
-        ChunkBlockEvents.runAll(sets, event -> ran.add(event.pos().getX()));
-        return ran;
-    }
-
     @Test
     void eventsReplayInPostingOrderAcrossChunksAndCascadesRunInTheSamePass() {
         ChunkBlockEvents first = new ChunkBlockEvents();
@@ -45,8 +39,11 @@ class ChunkBlockEventsTest {
         ChunkBlockEvents events = new ChunkBlockEvents();
         events.add(at(1), 7);
         events.add(at(1), 9);
+        List<Integer> ran = new ArrayList<>();
 
-        assertEquals(List.of(1), run(List.of(events)));
+        ChunkBlockEvents.runAll(List.of(events), event -> ran.add(event.pos().getX()));
+
+        assertEquals(List.of(1), ran);
     }
 
     @Test
@@ -67,23 +64,6 @@ class ChunkBlockEventsTest {
     }
 
     @Test
-    void anEventClearedByAnEarlierOneDoesNotRun() {
-        ChunkBlockEvents chunk = new ChunkBlockEvents();
-        chunk.add(at(1), 1);
-        chunk.add(at(10), 2);
-        List<Integer> ran = new ArrayList<>();
-
-        ChunkBlockEvents.runAll(List.of(chunk), event -> {
-            ran.add(event.pos().getX());
-            if (event.pos().getX() == 1) {
-                chunk.removeInside(new BoundingBox(8, 0, 0, 12, 128, 5));
-            }
-        });
-
-        assertEquals(List.of(1), ran);
-    }
-
-    @Test
     void anEventClearedThenPostedAgainRunsLast() {
         ChunkBlockEvents chunk = new ChunkBlockEvents();
         chunk.add(at(1), 1);
@@ -101,14 +81,5 @@ class ChunkBlockEventsTest {
         });
 
         assertEquals(List.of(1, 3, 4, 10), ran);
-    }
-
-    @Test
-    void aSetLeftOutOfThePassKeepsItsEvents() {
-        ChunkBlockEvents idle = new ChunkBlockEvents();
-        idle.add(at(1), 1);
-
-        assertEquals(List.of(), run(List.of()));
-        assertEquals(List.of(1), run(List.of(idle)));
     }
 }

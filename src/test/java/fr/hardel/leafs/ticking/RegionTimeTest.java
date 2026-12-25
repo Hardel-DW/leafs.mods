@@ -122,7 +122,6 @@ class RegionTimeTest {
         assertEquals(1000L, RegionTime.now(ticks, null));
     }
 
-    /** 2026-10-16: Vanilla Perfected crashed with Lithium, a region taking a chunk polled its ticks until null and Lithium's poll() needs a tick. */
     @Test
     void retimingPollsOnlyTheTicksAPeekFound() {
         BlockPos pos = new BlockPos(3, 64, 3);

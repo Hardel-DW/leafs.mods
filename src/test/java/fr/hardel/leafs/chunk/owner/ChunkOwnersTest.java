@@ -58,7 +58,6 @@ class ChunkOwnersTest {
         assertTrue(taken.isEmpty());
     }
 
-    /** N01: a respawn refused by the queue of its player called itself back in line until the stack overflowed; it yields to the next pass instead. */
     @Test
     void laterNeverRunsInLineEvenForTheOwner() {
         regions.tickOn(Thread.currentThread());
@@ -81,7 +80,6 @@ class ChunkOwnersTest {
         assertEquals(List.of("next tick"), ran);
     }
 
-    /** 2026-10-01: a singleplayer server pauses until the joining player is placed, so its spawn chunks never took their full status and their entities never loaded. */
     @Test
     void laterBeforeTheRegionsAreLiveWaitsInTheSerialQueueThatDrainsEvenWhileTheServerIsPaused() {
         List<Runnable> serial = new ArrayList<>();
@@ -105,7 +103,6 @@ class ChunkOwnersTest {
         assertEquals(List.of("later"), ran);
     }
 
-    /** 2026-09-06: a gateway placed on the server thread later could not be read back by the feature that placed it, and never got its exit. */
     @Test
     void gameWorkOnAnUncoveredChunkRunsOnTheCallerWhichTakesTheChunk() {
         regions.cover(null);
@@ -138,7 +135,6 @@ class ChunkOwnersTest {
         return held.get();
     }
 
-    /** 2026-09-05: a respawn sent to the pool waited for its spawn chunk under the reservation of that same chunk, forever. */
     @Test
     void gameWorkFromThePoolGoesToTheServerThread() {
         regions.cover(null);
@@ -156,7 +152,6 @@ class ChunkOwnersTest {
         assertEquals(List.of("2,2"), taken);
     }
 
-    /** N02: the pool and a taker kept two registries of the same chunk; the pool task now takes the chunk for its duration, so a taker meanwhile finds it held and its work waits for the release. */
     @Test
     void aPoolTaskHoldsItsChunkAgainstATakerUntilItEnds() {
         regions.cover(null);
@@ -180,7 +175,6 @@ class ChunkOwnersTest {
         assertNotNull(owners.borrow(1, 1), "the chunk is free again");
     }
 
-    /** B02: a pool task queued before a thread took the chunk would have run beside it; it reads the owner again when it starts. */
     @Test
     void aQueuedPoolTaskFindsTheChunkTakenWhenItStartsAndHandsItOver() {
         regions.cover(null);
@@ -226,7 +220,6 @@ class ChunkOwnersTest {
         assertTrue(owners.holds(1, 1), "the region holds the chunk once released");
     }
 
-    /** 2026-09-04: a status change on an uncovered chunk re-submitted itself to the pool forever, the worker not counting as its owner. */
     @Test
     void thePoolWorkerHoldsTheChunkOfTheTaskItRuns() {
         regions.cover(null);
@@ -244,8 +237,6 @@ class ChunkOwnersTest {
         assertFalse(owners.holds(1, 1));
     }
 
-
-    /** 2026-09-26: a region published every chunk that turned FULL in its area, up to 1500 inbox tasks after a join. 2026-10-06: a join kept its region ticking without a gap, and the chunks waited at SPAWN in its inbox. */
     @Test
     void aChunkIsBuiltAndPublishedOnThePoolBesideATickingRegion() {
         regions.tickOn(new Thread(() -> { }, "region"));
@@ -285,7 +276,6 @@ class ChunkOwnersTest {
         TestThreads.await(published);
     }
 
-    /** 2026-09-06: a teleport left waiting in a dead region went back to the pool as chunk work; the kind travels with the task. 2026-09-14: game work waits for the next pump, a release runs nothing on its thread. */
     @Test
     void aDeadRegionHandsItsTasksBackAsTheWorkTheyAre() {
         CountDownLatch chunkWork = new CountDownLatch(1);

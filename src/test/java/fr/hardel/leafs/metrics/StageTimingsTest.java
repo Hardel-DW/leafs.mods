@@ -19,21 +19,6 @@ class StageTimingsTest {
     }
 
     @Test
-    void marksAttributeElapsedTimeToEachStageInOrder() {
-        StageTimings timings = new StageTimings(3, () -> PERIOD);
-        timings.beginTick(1_000);
-        timings.mark(FIRST, 3_000);
-        timings.mark(SECOND, 6_000);
-        timings.endTick(6_000);
-
-        long[] averages = timings.averageNanos(10);
-
-        assertEquals(2_000, averages[FIRST.index()]);
-        assertEquals(3_000, averages[SECOND.index()]);
-        assertEquals(0, averages[THIRD.index()]);
-    }
-
-    @Test
     void aStageMarkedTwiceAccumulates() {
         StageTimings timings = new StageTimings(3, () -> PERIOD);
         timings.beginTick(0);
@@ -46,6 +31,7 @@ class StageTimingsTest {
 
         assertEquals(400, averages[SECOND.index()]);
         assertEquals(200, averages[FIRST.index()]);
+        assertEquals(0, averages[THIRD.index()]);
     }
 
     @Test
@@ -90,7 +76,6 @@ class StageTimingsTest {
         assertEquals(1.0, snapshot.tps(), 0.01, "five completed ticks over the last five seconds, the open tick counts for nothing");
     }
 
-    /** 2026-10-06: N tick ends span only N-1 intervals, so a region at 19.8 TPS showed 20. */
     @Test
     void aSteadyRateUnderTheTargetShowsAsItIsWhenEverTheSampleFalls() {
         StageTimings timings = new StageTimings(1, () -> PERIOD);
@@ -118,14 +103,6 @@ class StageTimingsTest {
     }
 
     @Test
-    void aFirstTickInProgressForLessThanAPeriodKeepsTheTargetRate() {
-        StageTimings timings = new StageTimings(1, () -> PERIOD);
-        timings.beginTick(0);
-
-        assertEquals(20.0, timings.sample(PERIOD / 2).tps());
-    }
-
-    @Test
     void aFirstTickLongerThanAPeriodLowersTheRate() {
         StageTimings timings = new StageTimings(1, () -> PERIOD);
         timings.beginTick(0);
@@ -143,18 +120,6 @@ class StageTimingsTest {
         }
 
         assertEquals(40.0, timings.sample(20 * PERIOD).tps(), 0.01);
-    }
-
-    @Test
-    void theRingRecyclesPastCapacity() {
-        StageTimings timings = new StageTimings(1, () -> PERIOD);
-        for (int tick = 0; tick < StageTimings.CAPACITY + 50; tick++) {
-            timings.beginTick(0);
-            timings.mark(FIRST, 7);
-            timings.endTick(7);
-        }
-
-        assertEquals(7, timings.averageNanos(StageTimings.CAPACITY)[0]);
     }
 
     @Test

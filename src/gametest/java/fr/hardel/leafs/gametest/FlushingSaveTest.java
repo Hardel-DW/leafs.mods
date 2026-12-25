@@ -34,7 +34,6 @@ public final class FlushingSaveTest {
     private static final int SIDE = 48;
     private static final TicketType LOADING = new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING);
 
-    /** 2026-10-06: a flushing save returned while chunks no region owns were still unloading on a busy pool, not yet on disk. */
     @GameTest(environment = "leafs-gametest:flushing_save", maxTicks = HangGuard.TICKS)
     public void aFlushingSaveWritesTheChunksThatAreUnloading(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -78,7 +77,6 @@ public final class FlushingSaveTest {
         return holder != null && holder.getChunkIfPresent(ChunkStatus.FULL) != null;
     }
 
-    /** Holds every chunk worker until released, so the pool runs nothing else meanwhile. The end of the test releases it too: a held worker never outlives its test. */
     private static final class HeldPool implements GameTestListener {
         private final CountDownLatch held;
         private final CountDownLatch released = new CountDownLatch(1);

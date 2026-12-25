@@ -80,7 +80,6 @@ class RoutingNeighborUpdaterTest {
         router.updateNeighborsAtExceptFromFacing(pos, null, null, null);
     }
 
-    /** 2026-08-29: two chunk workers promoting chunks shared the level's collector and corrupted its stack; an owner without a region collects in its own thread's. */
     @Test
     void anOwnerWithoutARegionCollectsInItsOwnThread() throws InterruptedException {
         regions.cover(null);

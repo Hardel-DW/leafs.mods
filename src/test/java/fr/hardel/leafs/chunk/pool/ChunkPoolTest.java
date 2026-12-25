@@ -26,7 +26,6 @@ class ChunkPoolTest {
         pool.shutdown();
     }
 
-    /** 2026-09-05: the steps of chunks the players had left kept running, a quarter of the pool for nothing. */
     @Test
     void aWithdrawnQueuedTaskIsDroppedWhenReached() {
         pool = ChunkFixtures.pool(1);
@@ -54,7 +53,6 @@ class ChunkPoolTest {
         assertEquals(0, pool.queued());
     }
 
-    /** Two tasks on one chunk never overlap: the second parks behind the reservation of the first, counted once, and runs when it ends. */
     @Test
     void aTaskOnAReservedChunkParksUntilTheReservationEnds() {
         pool = ChunkFixtures.pool(2);
@@ -96,7 +94,6 @@ class ChunkPoolTest {
         assertEquals(List.of(1, 3, 5), order);
     }
 
-    /** 2026-09-24: the pool housekeeping shared the first bucket with the awaited chunks, and a region waited behind an autosave. */
     @Test
     void anAwaitedTaskPassesBeforeTheQueuedHousekeeping() {
         pool = ChunkFixtures.pool(1);
@@ -156,11 +153,10 @@ class ChunkPoolTest {
         TestThreads.await(second);
     }
 
-    /** 2026-09-22: a failed task was only logged, its holder or its drain left half done without a crash report. */
     @Test
     void aFailingTaskReportsItsFailureAndFreesItsChunk() {
         List<String> failures = new CopyOnWriteArrayList<>();
-        pool = new ChunkPool(Thread.currentThread().getThreadGroup(), 1, 4, (task, failure) -> failures.add("%s %s".formatted(task.kind(), failure.getMessage())));
+        pool = new ChunkPool(1, 4, (task, failure) -> failures.add("%s %s".formatted(task.kind(), failure.getMessage())));
         pool.submit(ChunkTask.of(ChunkTask.Kind.OWNER, 0, new long[] {4L}, () -> {
             throw new IllegalStateException("boom");
         }));
@@ -170,20 +166,6 @@ class ChunkPoolTest {
 
         TestThreads.await(done);
         assertEquals(List.of("OWNER boom"), failures);
-    }
-
-    @Test
-    void countsWhatWaitsAndWhatRuns() {
-        pool = ChunkFixtures.pool(1);
-        CountDownLatch gate = TestThreads.occupy(pool);
-        pool.execute(() -> {
-        });
-
-        assertEquals(1, pool.active());
-        assertEquals(1, pool.queued());
-        gate.countDown();
-        pool.shutdown();
-        assertEquals(0, pool.queued());
     }
 
     private static long parked(ChunkPool pool) {

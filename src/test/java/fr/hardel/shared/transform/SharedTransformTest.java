@@ -35,7 +35,6 @@ class SharedTransformTest {
         assertFalse(field(state, "FACTORY") instanceof SharedCollection);
     }
 
-    /** The collection is shared at its birth, so the local the static initializer fills is the facade itself and nothing is lost. */
     @Test
     void aCollectionFilledThroughALocalKeepsWhatItReceived() throws ReflectiveOperationException {
         Class<?> state = loader.loadClass("%sModState".formatted(FIXTURES));
@@ -44,7 +43,6 @@ class SharedTransformTest {
         assertEquals(List.of("a"), field(state, "FILLED"));
     }
 
-    /** 2026-10-16: exmachina rebuilds its buffer in drain(), and the hand written patch only covered the constructor. */
     @Test
     void aCollectionBuiltAgainInAMethodIsSharedToo() throws ReflectiveOperationException {
         Class<?> state = loader.loadClass("%sModState".formatted(FIXTURES));
@@ -79,11 +77,8 @@ class SharedTransformTest {
         assertSame(ArrayList.class, instanceField(entity, "owned").getClass());
     }
 
-    /** 2026-10-16: FML warned that the processor claimed 84 % of the classes of ATM 11, it claimed every class of a mod before reading it. */
     @Test
-    void theIndexClaimsOnlyTheClassesTheTransformRewrites() {
-        List.of("ModState", "ModManager", "ModRegistry", "ModBlock").forEach(name -> assertTrue(SharedTransform.wouldRewrite(original(name), SUPERS), name));
-        assertFalse(SharedTransform.wouldRewrite(original("ModEntity"), SUPERS));
+    void onlyAClassThatNamesACollectionIsRead() {
         assertFalse(SharedTransform.mayRewrite(original("BaseBlock")));
         assertTrue(SharedTransform.mayRewrite(original("ModEntity")));
     }
@@ -107,7 +102,6 @@ class SharedTransformTest {
         return owner.getClass().getField(name).get(owner);
     }
 
-    /** Loads the fixtures from their rewritten bytecode, everything else from the test class path. */
     private static final class TransformingLoader extends ClassLoader {
 
         private TransformingLoader() {

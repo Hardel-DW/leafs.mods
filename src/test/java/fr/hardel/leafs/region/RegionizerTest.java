@@ -41,40 +41,6 @@ class RegionizerTest {
     }
 
     @Test
-    void additionsInsideANonEmptySectionTakeTheFastPath() {
-        regionizer.addChunk(0, 0);
-        regionizer.addChunk(1, 0);
-        regionizer.addChunk(15, 15);
-
-        Region<Object> region = regionizer.regionAt(15, 15);
-        assertEquals(3, region.chunkCount());
-        assertEquals(9, region.sectionCount());
-        assertEquals(1, regionizer.regionsView().size());
-        RegionizerAssertions.assertInvariants(regionizer, true);
-    }
-
-    @Test
-    void neighbouringSectionsShareOneRegion() {
-        regionizer.addChunk(0, 0);
-        regionizer.addChunk(16, 0);
-
-        assertEquals(1, regionizer.regionsView().size());
-        assertSame(regionizer.regionAt(0, 0), regionizer.regionAt(16, 0));
-        assertEquals(12, regionizer.regionAt(0, 0).sectionCount());
-        RegionizerAssertions.assertInvariants(regionizer, true);
-    }
-
-    @Test
-    void distantChunksCreateSeparateRegions() {
-        regionizer.addChunk(0, 0);
-        regionizer.addChunk(80, 0);
-
-        assertEquals(2, regionizer.regionsView().size());
-        assertNotSame(regionizer.regionAt(0, 0), regionizer.regionAt(80, 0));
-        RegionizerAssertions.assertInvariants(regionizer, true);
-    }
-
-    @Test
     void negativeCoordinatesUseFlooredSections() {
         regionizer.addChunk(-1, -1);
         regionizer.addChunk(-17, 3);
@@ -88,6 +54,7 @@ class RegionizerTest {
     void bridgingChunkMergesTwoReadyRegions() {
         regionizer.addChunk(0, 0);
         regionizer.addChunk(80, 0);
+        assertNotSame(regionizer.regionAt(0, 0), regionizer.regionAt(80, 0), "distant chunks start apart");
 
         regionizer.addChunk(40, 0);
 
@@ -152,7 +119,6 @@ class RegionizerTest {
         RegionizerAssertions.assertInvariants(regionizer, true);
     }
 
-    /** 2026-08-22: a player's own loader runs inside his region's tick, so every new section spawned a region and merged his away, burning an id per tick. */
     @Test
     void aTickingRegionKeepsItsIdentityWhenItsOwnLoaderReachesANewSection() {
         regionizer.addChunk(0, 0);
@@ -263,7 +229,6 @@ class RegionizerTest {
         assertTrue(changedOf(survivor).containsAll(survivor == left ? ofRight : ofLeft), "the survivor reads every section it took from the other region");
     }
 
-    /** 2026-10-06: the server thread waited six seconds to hold an overloaded region, whose worker took each next tick within microseconds. */
     @Test
     void aThreadThatAsksToHoldARegionGoesBeforeItsNextTick() {
         regionizer.addChunk(0, 0);

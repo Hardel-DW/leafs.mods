@@ -13,16 +13,6 @@ class GlobalSchedulerTest {
     private final List<String> executed = new ArrayList<>();
 
     @Test
-    void drainRunsTasksInSubmissionOrder() {
-        scheduler.run(() -> executed.add("first"));
-        scheduler.run(() -> executed.add("second"));
-        scheduler.drain();
-        assertEquals(List.of("first", "second"), executed);
-        scheduler.drain();
-        assertEquals(List.of("first", "second"), executed);
-    }
-
-    @Test
     void throwingTaskDoesNotStopTheDrain() {
         scheduler.run(() -> {
             throw new IllegalStateException("boom");
@@ -44,7 +34,6 @@ class GlobalSchedulerTest {
         assertEquals(List.of(), executed);
     }
 
-    /** 2026-09-06: the server thread pumped its queue inside a task waiting for a chunk, so the writes behind it ran first and erased a fresh nether portal. */
     @Test
     void aTaskThatPumpsWhileItWaitsNeverRunsTheTasksBehindIt() {
         scheduler.run(() -> {

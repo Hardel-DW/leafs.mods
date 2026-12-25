@@ -32,7 +32,6 @@ class ChunkPlacementTest {
         pool.shutdown();
     }
 
-    /** 2026-09-24: an owner task passed before the awaited chunks. 2026-09-29: a chunk done with SPAWN waited three times behind the generation of others before FULL. */
     @Test
     void theWorkThatFinishesAChunkPassesBeforeTheGenerationAndAfterTheAwaitedChunks() {
         long awaited = ChunkTask.key(0, 9, 9);
@@ -49,7 +48,6 @@ class ChunkPlacementTest {
         assertEquals(List.of("awaited", "full step", "publication", "generation"), ran);
     }
 
-    /** 2026-10-01: every chunk of a joining player's view was finishing at once, so the view filled in random pockets instead of from the player outward. */
     @Test
     void theNearestChunkPassesFirstInsideTheWorkThatFinishesChunksAndInsideTheGeneration() {
         ChunkPlacement view = new ChunkPlacement(pool, 0, place -> ChunkPool.THIRD + Math.max(Math.abs(ChunkTask.chunkX(place.chunkKey())), Math.abs(ChunkTask.chunkZ(place.chunkKey()))));
@@ -76,7 +74,6 @@ class ChunkPlacementTest {
         assertNotEquals(placement.area(ChunkTask.Kind.STEP, 1, 1, 0)[0], placement.area(ChunkTask.Kind.LIGHT, 1, 1, 0)[0], "light writes the light arrays");
     }
 
-    /** 2026-09-26: a region slept in parks of 50 microseconds while the busy pool, in nice 19, kept its chunk queued for seconds. */
     @Test
     void aWaiterRunsTheTaskItNeedsOnItsOwnThread() {
         CountDownLatch release = TestThreads.occupy(pool);
@@ -134,7 +131,6 @@ class ChunkPlacementTest {
         assertEquals(List.of("load"), ran);
     }
 
-    /** 2026-10-01: a drain sorted its holders by priorities other threads changed meanwhile, and the sort threw on the broken comparison contract. */
     @Test
     void aBatchIsOrderedByThePrioritiesReadOnceAtItsStart() {
         int[] reads = new int[1];

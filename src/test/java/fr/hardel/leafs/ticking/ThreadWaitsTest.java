@@ -29,7 +29,6 @@ class ThreadWaitsTest {
         assertNull(ThreadWaits.describe(Thread.currentThread()));
     }
 
-    /** 2026-09-09: the server thread hung two minutes on a region nobody ticked, and the watchdog said nothing because only chunk waits were reported. */
     @Test
     void aWaitPastTheThresholdIsReportedWithItsThreadAndWhatItWaitsFor() {
         Thread current = Thread.currentThread();

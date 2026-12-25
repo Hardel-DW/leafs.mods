@@ -2,6 +2,7 @@ package fr.hardel.excess;
 
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -19,13 +20,17 @@ class ConcurrentKeyCopiesTest {
         return Stream.of(filled(new ConcurrentLongSet()), filled(new ConcurrentOrderedLongSet(42)));
     }
 
-    static Stream<Collection<?>> keyViews() {
+    static Stream<Collection<?>> views() {
+        return Stream.of(filled(new ConcurrentLongSet()), filledMap().keySet(), filledMap().values());
+    }
+
+    private static ConcurrentLong2ObjectMap<String> filledMap() {
         ConcurrentLong2ObjectMap<String> map = new ConcurrentLong2ObjectMap<>();
         for (long key = 1; key <= KEYS; key++) {
             map.put(key, "v");
         }
 
-        return Stream.of(filled(new ConcurrentLongSet()), map.keySet());
+        return map;
     }
 
     private static LongSet filled(LongSet set) {
@@ -36,7 +41,6 @@ class ConcurrentKeyCopiesTest {
         return set;
     }
 
-    /** 2026-09-24: a removal during toLongArray left trailing zeros, a fake chunk (0, 0). */
     @ParameterizedTest
     @MethodSource("longSets")
     void aCopyHoldsOnlyItsElementsWhileAnotherThreadRemoves(LongSet set) throws InterruptedException {
@@ -64,10 +68,19 @@ class ConcurrentKeyCopiesTest {
     }
 
     @ParameterizedTest
-    @MethodSource("keyViews")
-    void aStreamSurvivesARemovalDuringItsTraversal(Collection<?> keys) {
-        Object[] seen = keys.stream().peek(_ -> keys.clear()).toArray();
+    @MethodSource("views")
+    void aStreamSurvivesARemovalDuringItsTraversal(Collection<?> view) {
+        Object[] seen = view.stream().peek(_ -> view.clear()).toArray();
 
-        assertTrue(seen.length < KEYS, "the traversal saw %d keys after the clear".formatted(seen.length));
+        assertTrue(seen.length > 0 && seen.length < KEYS, "the traversal saw %d elements after the clear".formatted(seen.length));
+    }
+
+    @Test
+    void valuesStreamSurvivesGrowthDuringTraversal() {
+        ConcurrentLong2ObjectMap<String> map = filledMap();
+        long[] next = {KEYS + 1};
+        Object[] seen = map.values().stream().peek(_ -> map.put(next[0]++, "grown")).toArray();
+
+        assertTrue(seen.length >= KEYS, "the traversal lost entries while growing (%d)".formatted(seen.length));
     }
 }

@@ -17,7 +17,6 @@ import java.util.concurrent.CountDownLatch;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** 2026-09-04: a villager read a chunk behind fifteen thousand equally urgent tasks, its region waited four seconds. 2026-09-05: a region waited 54 s for a light task no index knew. */
 @ExtendWith(MinecraftBootstrap.class)
 class PlacedTasksTest {
     private static final long[] NONE = {};
@@ -33,7 +32,6 @@ class PlacedTasksTest {
         pool.shutdown();
     }
 
-    /** 2026-09-26: a bot spawn put a thousand tasks around the chunks it read at the first priority, and its region waited 300 ms behind them. */
     @Test
     void onlyWhatTheAwaitedChunkNeedsMovesToTheHead() {
         CountDownLatch done = new CountDownLatch(4);

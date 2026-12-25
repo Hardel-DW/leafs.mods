@@ -37,7 +37,6 @@ class PalettedContainerConcurrencyTest {
         throw new IllegalStateException("Registry holds fewer than %s block states".formatted(count));
     }
 
-    /** 2026-08-19: vanilla's ThreadingDetector crashes the second entrant; a region writing while IO packs must serialize instead. */
     @Test
     void writerAndSerializerShareTheContainerWithoutCrashing() throws InterruptedException {
         List<BlockState> states = states(64);
@@ -68,7 +67,6 @@ class PalettedContainerConcurrencyTest {
         }
     }
 
-    /** 2026-09-22: the monitor wrapped each write in an Operation and an argument array, 14 % of the allocations in JFR. */
     @Test
     void aBlockWriteAllocatesNothing() {
         List<BlockState> states = states(16);
@@ -99,7 +97,6 @@ class PalettedContainerConcurrencyTest {
         assertEquals(states.getLast(), container.get(0, 0, 0));
     }
 
-    /** 2026-08-19: an overflow must resize without growing the palette a reader still snapshots. */
     @Test
     void overflowResizesWithoutTouchingThePublishedPalette() {
         HashMapPalette<String> palette = new HashMapPalette<>(2, List.of("a", "b", "c", "d"));

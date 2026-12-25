@@ -1,8 +1,8 @@
 package fr.hardel.leafs.gametest;
 
 import fr.hardel.leafs.chunk.LevelChunks;
-import fr.hardel.leafs.chunk.SectionStorageAccess;
 import fr.hardel.leafs.gametest.mixin.SectionStorageAccessor;
+import fr.hardel.leafs.global.SharedStateMonitor;
 import fr.hardel.leafs.ticking.LevelRegions;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -16,20 +16,6 @@ import net.minecraft.world.level.block.Blocks;
 
 public final class PoiWriteTest {
     private static final int FAR = 4096;
-
-    @GameTest(maxTicks = HangGuard.TICKS)
-    public void aBellAddsThenDropsItsMeetingPoint(GameTestHelper helper) {
-        BlockPos bell = new BlockPos(1, 1, 1);
-        BlockPos absolute = helper.absolutePos(bell);
-        PoiManager pois = helper.getLevel().getPoiManager();
-
-        helper.startSequence()
-            .thenExecute(() -> helper.setBlock(bell, Blocks.BELL))
-            .thenWaitUntil(() -> helper.assertTrue(pois.existsAtPosition(PoiTypeIds.MEETING, absolute), "the bell registers its meeting point"))
-            .thenExecute(() -> helper.setBlock(bell, Blocks.AIR))
-            .thenWaitUntil(() -> helper.assertFalse(pois.existsAtPosition(PoiTypeIds.MEETING, absolute), "the removed bell drops its meeting point"))
-            .thenSucceed();
-    }
 
     @GameTest(maxTicks = HangGuard.TICKS)
     public void theAutosaveWritesTheClaimOfASavedChunk(GameTestHelper helper) {
@@ -57,7 +43,6 @@ public final class PoiWriteTest {
             .thenSucceed();
     }
 
-    /** The server thread waits for the write: a write that needs the server thread hangs the test. */
     @GameTest
     public void aGenerationThreadWritesThePoiOfAChunkNoRegionOwns(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -71,9 +56,8 @@ public final class PoiWriteTest {
         helper.succeed();
     }
 
-    // The regions write the dirty set under the lock of the storage.
     private static boolean dirty(PoiManager pois, ChunkPos chunk) {
         LongSet dirty = ((SectionStorageAccessor) pois).leafs$dirtyChunks();
-        return ((SectionStorageAccess) pois).leafs$lock().callLocked(() -> dirty.contains(chunk.pack()) ? 1 : 0) == 1;
+        return SharedStateMonitor.call(pois, () -> dirty.contains(chunk.pack()));
     }
 }

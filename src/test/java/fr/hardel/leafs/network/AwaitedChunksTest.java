@@ -23,7 +23,6 @@ class AwaitedChunksTest {
         assertEquals(1, sentAfterThePlayerQueue());
     }
 
-    /** 2026-10-01: a chunk that became sendable just after its player's view read it was sent by nobody and stayed a hole. */
     @Test
     void aChunkReadyAfterItEnteredTheViewIsSentOnce() {
         enterTheView(() -> { });

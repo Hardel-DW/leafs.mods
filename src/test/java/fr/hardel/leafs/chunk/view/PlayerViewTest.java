@@ -36,7 +36,6 @@ class PlayerViewTest {
         pool.shutdown();
     }
 
-    /** 2026-09-24: the chunk under a player shared the first bucket with the awaited chunks. */
     @Test
     void theChunkOfAPlayerStaysBehindTheAwaitedChunks() {
         view.viewDistance(10);
@@ -48,7 +47,6 @@ class PlayerViewTest {
         assertTrue(view.urgency(0, 0) > ChunkPool.FIRST);
     }
 
-    /** 2026-10-01: before the joining player was placed, the spawn square generated in no order and showed up as a line. */
     @Test
     void aChunkNoPlayerSeesIsAsUrgentAsItIsDeepInsideTheTicketThatLoadsIt() {
         view.viewDistance(10);
@@ -59,7 +57,6 @@ class PlayerViewTest {
         assertTrue(view.urgency(2, 0) < view.urgency(3, 0), "the second ring passes before the border");
     }
 
-    /** 2026-09-24: a far chunk waited behind the pregen steps to unload, and stayed in memory meanwhile. */
     @Test
     void aFarUnloadPassesBeforeTheQueuedPregenSteps() {
         view.viewDistance(10);

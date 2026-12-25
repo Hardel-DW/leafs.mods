@@ -61,8 +61,8 @@ class TicketStorageActivityTest {
         assertFalse(storage.shouldKeepDimensionActive(), "a ticket added twice counts twice");
         storage.addTicket(TIMED_CHUNK, timed());
         assertTrue(storage.shouldKeepDimensionActive(), "a timed ticket that keeps the dimension active does not count");
-        timeouts.purge(section -> section == sectionOf(TIMED_CHUNK));
-        timeouts.purge(section -> section == sectionOf(TIMED_CHUNK));
+        timeouts.purge(chunk -> chunk == sectionOrigin(TIMED_CHUNK));
+        timeouts.purge(chunk -> chunk == sectionOrigin(TIMED_CHUNK));
         assertFalse(storage.shouldKeepDimensionActive(), "a ticket timed out by its section still counts");
         storage.addTicket(TIMED_CHUNK, timed());
         storage.purgeStaleTickets(null);
@@ -97,7 +97,7 @@ class TicketStorageActivityTest {
         return new Ticket(TIMED, ChunkMap.FORCED_TICKET_LEVEL);
     }
 
-    private static long sectionOf(long chunk) {
-        return ChunkPos.pack(ChunkPos.getX(chunk) >> SECTION_SHIFT, ChunkPos.getZ(chunk) >> SECTION_SHIFT);
+    private static long sectionOrigin(long chunk) {
+        return ChunkPos.pack(ChunkPos.getX(chunk) >> SECTION_SHIFT << SECTION_SHIFT, ChunkPos.getZ(chunk) >> SECTION_SHIFT << SECTION_SHIFT);
     }
 }

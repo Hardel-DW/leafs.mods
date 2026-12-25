@@ -169,7 +169,7 @@ class LevelRegionsTest {
         LeafsWatchdog watchdog = new LeafsWatchdog(Duration.ofSeconds(60).toNanos(), () -> 0L, _ -> Map.of(), _ -> {
         }, _ -> {
         });
-        RegionTickScheduler scheduler = new RegionTickScheduler(Thread.currentThread().getThreadGroup(), new TickEpochs(1, () -> { }), false, watchdog, (_, _) -> {
+        RegionTickScheduler scheduler = new RegionTickScheduler(new TickEpochs(1, () -> { }), false, watchdog, (_, _) -> {
         });
         regions.activate("leafs:test", scheduler, () -> 50_000_000L, () -> new RegionWorldData(new RegionTime(0L, TickState.INITIAL), RandomSource.create(0L), null, new PathTypeCache()),
             null);

@@ -21,7 +21,6 @@ public final class EntityAddTest {
     private static final BlockPos SAND = new BlockPos(1, 6, 1);
     private static final long NOT_LANDED = Long.MIN_VALUE;
 
-    /** 2026-09-26: a mod thread that did not own the chunk added its entity itself, while the region iterated the entities of that chunk. */
     @GameTest(maxTicks = HangGuard.TICKS)
     public void theOwnerOfTheChunkAddsTheEntityOfAModThread(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -39,7 +38,6 @@ public final class EntityAddTest {
         helper.succeedWhen(() -> helper.assertTrue(addedByTheOwner.get(), "the owner of %s adds the pig of a mod thread".formatted(chunk)));
     }
 
-    /** 2026-10-10: an entity born in a region tick waited for the photo of the next tick, a thrown pearl ran one tick behind its client. */
     @GameTest(maxTicks = HangGuard.TICKS)
     public void anEntityBornInARegionTickTicksInThatTick(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

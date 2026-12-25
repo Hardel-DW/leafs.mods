@@ -60,11 +60,11 @@ class ChunkTickersTest {
 
         tickers.tickAll(true);
         assertEquals(List.of("healthy"), ticked);
-        assertEquals(2, tickers.size(), "the removed ticker is gone, the pending one counted");
 
+        removed.removed = false;
         healthy.onTick = null;
         tickers.tickAll(true);
-        assertEquals(List.of("healthy", "healthy", "added"), ticked);
+        assertEquals(List.of("healthy", "healthy", "added"), ticked, "the removed ticker is gone, the pending one joined");
     }
 
     @Test
@@ -76,6 +76,8 @@ class ChunkTickersTest {
         tickers.tickAll(false);
 
         assertEquals(List.of(), ticked);
-        assertEquals(1, tickers.size());
+
+        tickers.tickAll(true);
+        assertEquals(List.of("healthy"), ticked, "the frozen pass kept the healthy ticker");
     }
 }

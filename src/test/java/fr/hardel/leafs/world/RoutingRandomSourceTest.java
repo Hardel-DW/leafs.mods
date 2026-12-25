@@ -24,7 +24,6 @@ class RoutingRandomSourceTest {
         assertEquals(RandomSource.create(7).nextInt(), routing.nextInt(), "back to this thread's own random, untouched by the region");
     }
 
-    /** ATM11, 14 September 2026: a chunk worker promoting a chunk and the server thread shared the level's random, which refuses two threads. */
     @Test
     void offARegionEachThreadHasItsOwnRandom() throws InterruptedException {
         routing.setSeed(1);

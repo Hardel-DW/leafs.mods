@@ -85,7 +85,6 @@ class ViewTicketsTest {
         return IntStream.rangeClosed(-radius, radius).mapToLong(dx -> IntStream.rangeClosed(-radius, radius).filter(dz -> holds(chunkX + dx, chunkZ + dz, TicketType.PLAYER_LOADING)).count()).sum();
     }
 
-    /** 2026-10-06: forty flying players ticketed 169 000 chunks at once; the half-generated ones filled the heap and stalled the regions. */
     @Test
     void onlySoManyChunksLoadAtOnceTheNearestFirst() {
         ViewTickets bounded = new ViewTickets(tickets, players, 2, _ -> false, 9);
@@ -142,7 +141,6 @@ class ViewTicketsTest {
         assertEquals(21, levelOf(5, 5, TicketType.PLAYER_SIMULATION));
     }
 
-    /** 2026-09-27: a player crossing into the next graph section dropped and retook his whole view in one drain. */
     @Test
     void aPlayerCrossingASectionOnlyDropsTheRowHeLeaves() {
         sources.enter(ChunkPos.pack(63, 0));

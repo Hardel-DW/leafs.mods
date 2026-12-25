@@ -44,7 +44,6 @@ class StructureStartConcurrencyTest {
         }
     };
 
-    /** 2026-09-22: STRUCTURE_STARTS declares no write radius, so two strongholds could assemble at once through the same static piece list. */
     @Test
     void twoStartsOfOneTypeNeverOverlap() throws InterruptedException {
         CountDownLatch firstInside = new CountDownLatch(1);
@@ -79,13 +78,11 @@ class StructureStartConcurrencyTest {
         assertEquals(2, startsThatMeet(StructureType.STRONGHOLD, StructureType.FORTRESS));
     }
 
-    /** 2026-09-26: one lock for every jigsaw start left up to 11 of 12 pool workers waiting, up to 524 ms. */
     @Test
     void twoJigsawStartsRunTogether() throws InterruptedException {
         assertEquals(2, startsThatMeet(StructureType.JIGSAW, StructureType.JIGSAW));
     }
 
-    // Each start waits inside its generation for the other one: two starts that cannot run together never meet and hang.
     private static int startsThatMeet(StructureType<?> first, StructureType<?> second) throws InterruptedException {
         CyclicBarrier both = new CyclicBarrier(2);
         AtomicInteger met = new AtomicInteger();

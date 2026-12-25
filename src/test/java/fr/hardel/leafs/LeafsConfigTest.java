@@ -128,4 +128,14 @@ class LeafsConfigTest {
         assertThrows(IllegalArgumentException.class, () -> LeafsConfig.rewrite(file, LeafsConfig.Setting.SECTION_SIZE, 20));
         assertEquals(LeafsConfig.defaults(), LeafsConfig.load(file));
     }
+
+    @Test
+    void updatingServerPropertiesKeepsOtherLinesAndReplacesTheOldValue(@TempDir Path directory) throws IOException {
+        Path file = directory.resolve("server.properties");
+        Files.write(file, List.of("#Minecraft server properties", "sync-chunk-writes=true", "max-players=20"));
+
+        LeafsConfig.writeServerProperty(file, "sync-chunk-writes", "false");
+
+        assertEquals(List.of("#Minecraft server properties", "max-players=20", "sync-chunk-writes=false"), Files.readAllLines(file));
+    }
 }

@@ -39,7 +39,6 @@ class ChunkWritesTest {
         storage.close();
     }
 
-    /** B01: the older photo of a chunk finished encoding after the newer one and wrote its stale state over it; the disk keeps the last photo, like vanilla's write queue. */
     @Test
     void anOlderPhotoFinishingAfterANewerOneIsNeverWritten() {
         ChunkWrites writes = new ChunkWrites(pool, storage.worker);
@@ -63,7 +62,6 @@ class ChunkWritesTest {
         assertEquals(2, onDisk.getIntOr("DataVersion", 0), "the disk keeps the last photo");
     }
 
-    /** 2026-09-24: the chunk bytes went to the disk in the foreground, so a chunk read waited behind every queued write. */
     @Test
     void aChunkReadPassesBeforeTheQueuedWrites() {
         ChunkWrites writes = new ChunkWrites(pool, storage.worker);

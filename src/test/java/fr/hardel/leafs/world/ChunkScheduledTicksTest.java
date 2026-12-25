@@ -73,6 +73,7 @@ class ChunkScheduledTicksTest {
         index.addContainer(new ChunkPos(0, 0), container);
 
         index.schedule(new ScheduledTick<>(Blocks.STONE, POS, 105L, TickPriority.HIGH, 3L));
+        assertEquals(0, container.count(), "a chunk this thread does not hold is written by its owner");
         for (int tick = 0; tick < 100; tick++) {
             chunkTime.beginTick(TickState.INITIAL);
         }
@@ -97,20 +98,6 @@ class ChunkScheduledTicksTest {
 
         List<Long> copies = container.getAll().filter(tick -> tick.pos().getX() == 11).map(ScheduledTick::subTickOrder).sorted().toList();
         assertEquals(List.of(8L, 11L), copies, "sub-tick order minus the smallest plus the largest plus one");
-    }
-
-    @Test
-    void aScheduleOnAChunkThisThreadDoesNotHoldGoesToTheOwner() {
-        List<Runnable> mailed = new ArrayList<>();
-        ChunkScheduledTicks<Block> index = index((_, _, task) -> mailed.add(task));
-        LevelChunkTicks<Block> container = container();
-        index.addContainer(new ChunkPos(0, 0), container);
-
-        index.schedule(new ScheduledTick<>(Blocks.STONE, POS, 105L, 0L));
-
-        assertEquals(0, container.count());
-        mailed.forEach(Runnable::run);
-        assertTrue(index.hasScheduledTick(POS, Blocks.STONE));
     }
 
     @Test

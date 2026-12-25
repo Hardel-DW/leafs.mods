@@ -21,14 +21,12 @@ public final class PoiStorageConcurrencyTest {
     private static final int CHUNKS = 64;
     private static final int PASSES = 400;
 
-    /** 2026-09-04: eight regions restarted on Index -1 in the dirty set, a save flushing while a POI write marked. */
     @GameTest(maxTicks = HangGuard.TICKS)
     public void markingAndFlushingFromTwoThreadsKeepsTheDirtySetSound(GameTestHelper helper) {
         PoiManager pois = poiManager(helper.getLevel(), directory("leafs-poi"));
         succeedOnceDone(helper, pois, CompletableFuture.allOf(owner(pois, 0), owner(pois, CHUNKS)));
     }
 
-    /** 2026-09-06: a region searching the exit portal read "no POI" instead of the file, and built a new portal next to the old one. Two readers of one stored section both get it, vanilla lets the second through before the first unpacked and throws. */
     @GameTest(maxTicks = HangGuard.TICKS)
     public void twoThreadsReadingAStoredSectionBothGetIt(GameTestHelper helper) {
         Path directory = directory("leafs-poi-read");

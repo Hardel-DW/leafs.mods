@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ExtendWith(MinecraftBootstrap.class)
 class TicketTimeoutIndexTest {
     private static final long CHUNK = ChunkPos.pack(3, 3);
-    private static final long SECTION = ChunkPos.pack(1, 1);
+    private static final long SECTION_ORIGIN = ChunkPos.pack(2, 2);
 
     @Test
     void aTicketExpiresOnceItsTimeoutIsCountedDown() {
@@ -27,7 +27,7 @@ class TicketTimeoutIndexTest {
 
         for (long countdown = 0; countdown <= TicketType.UNKNOWN.timeout(); countdown++) {
             assertEquals(1, storage.getTickets(CHUNK).size());
-            timeouts.purge(section -> section == SECTION);
+            timeouts.purge(chunk -> chunk == SECTION_ORIGIN);
         }
 
         assertTrue(storage.getTickets(CHUNK).isEmpty());

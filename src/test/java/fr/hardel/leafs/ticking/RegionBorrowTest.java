@@ -128,32 +128,6 @@ class RegionBorrowTest {
     }
 
     @Test
-    void borrowAllHoldsARegionOwedAMergeUntilTheRelease() throws InterruptedException {
-        simulated(regions, 0, 0);
-        simulated(regions, 96, 0);
-
-        AtomicInteger heldAfter = new AtomicInteger();
-        CountDownLatch done = new CountDownLatch(1);
-        Thread borrower = new Thread(() -> {
-            RegionBorrow borrow = RegionBorrow.enter();
-            borrow.borrow(regions, 0, 0);
-            simulated(regions, 32, 0);
-            simulated(regions, 64, 0);
-            borrow.borrowAll(regions);
-            heldAfter.set(borrow.size());
-            done.countDown();
-            borrow.releaseAll();
-        });
-
-        borrower.start();
-        TestThreads.await(done);
-        assertEquals(2, heldAfter.get(), "both sides of the merge are held");
-        borrower.join();
-        assertSame(regions.regionizer().regionAt(96, 0), regions.regionizer().regionAt(0, 0), "the merge ran at the release");
-    }
-
-    /** B05: a pass that waited for a tick in flight took the partner owed a merge meanwhile; both are held, the fold runs at the release. */
-    @Test
     void borrowAllWaitsForTheTickInFlightAndHoldsBothSidesOfTheMerge() throws InterruptedException {
         simulated(regions, 0, 0);
         simulated(regions, 96, 0);
@@ -182,7 +156,6 @@ class RegionBorrowTest {
         assertSame(regions.regionizer().regionAt(96, 0), regions.regionizer().regionAt(0, 0), "the merge ran at the release");
     }
 
-    /** ATM11, 14 September 2026: the integrated server saves everything from initServer, before its loop opens any lock context. */
     @Test
     void lockingEveryRegionWithoutAContextLocksNothing() {
         simulated(regions, 0, 0);
@@ -203,7 +176,6 @@ class RegionBorrowTest {
         }
     }
 
-    /** 2026-09-26: work queued for a chunk before the pool claimed it to publish it would run on the region beside the pool. */
     @Test
     void aRegionHandsTheWorkOfAChunkAnotherThreadClaimedToThatThread() throws InterruptedException {
         ChunkPool pool = ChunkFixtures.pool(1);

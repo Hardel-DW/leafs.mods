@@ -40,7 +40,6 @@ public final class RegionChunksTest {
     private static final int AWAY = 300;
     private static final int AROUND = 1;
 
-    /** A region keeps its chunks section by section: its lists must stay what a full read of the table gives, through arrivals, a merge and dying sections. */
     @GameTest(maxTicks = HangGuard.TICKS)
     public void theChunksOfARegionAreTheOnesOfItsTable(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -68,14 +67,12 @@ public final class RegionChunksTest {
             .thenSucceed();
     }
 
-    // A step holds the region of its player first, so it never acts on the player beside the region tick.
     private static void arrive(ServerPlayer player) {
         RegionBorrow.atContact(player);
         player.connection.tick();
         PlayerTickTest.accept(player, 1, player.position());
     }
 
-    /** Moves the player and its view at once, like a teleport the client has not answered yet: nothing waits for the raw chunk. */
     private static void land(ServerPlayer player, ChunkPos chunk) {
         RegionBorrow.atContact(player);
         player.setPos(PlayerTickTest.onRawTerrain(chunk));
@@ -83,7 +80,6 @@ public final class RegionChunksTest {
         player.level().getChunkSource().move(player);
     }
 
-    /** Reads the table of every region on its own thread and compares it with the lists the region keeps. */
     private static final class Audit {
         private final ServerLevel level;
         private final Queue<String> differences = new ConcurrentLinkedQueue<>();

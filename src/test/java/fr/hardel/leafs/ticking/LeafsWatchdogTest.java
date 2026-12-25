@@ -13,7 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The watchdog is checked at a chosen instant past its thresholds, never by waiting for its own thread. */
 class LeafsWatchdogTest {
     private static final long WARN = Duration.ofSeconds(1).toNanos();
     private static final long KILL = Duration.ofSeconds(2).toNanos();
@@ -42,7 +41,6 @@ class LeafsWatchdogTest {
         assertTrue(report.contains("\tat "), "the report must include the stuck thread's stack");
     }
 
-    /** B25: the first report subtracted Long.MIN_VALUE from now, overflowed, and never fired. */
     @Test
     void aStalledWaitOffTheTickUnitsIsReportedAtOnce() {
         LeafsWatchdog watchdog = watchdog(WARN, KILL_DISABLED);

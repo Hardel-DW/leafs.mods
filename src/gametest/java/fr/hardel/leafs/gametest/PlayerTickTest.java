@@ -26,7 +26,6 @@ public final class PlayerTickTest {
     private static final int STEPS = 10;
     private static final AtomicInteger PLAYERS = new AtomicInteger();
 
-    /** 2026-09-24: a player teleported to raw terrain was ticked by the server thread, which waited for the whole generation of the chunk. */
     @GameTest
     public void theServerThreadNeverTicksAPlayerOnAnUnloadedChunk(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

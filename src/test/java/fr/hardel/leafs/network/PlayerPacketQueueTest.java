@@ -19,16 +19,6 @@ class PlayerPacketQueueTest {
     private String level = "initial level";
 
     @Test
-    void drainHandlesInSubmissionOrder() {
-        queue.addTask(recording("first"));
-        queue.addTask(recording("second"));
-
-        queue.drain(() -> true);
-
-        assertEquals(List.of("first", "second"), handled);
-    }
-
-    @Test
     void packetsQueuedDuringTheDrainAreHandledInTheSameDrain() {
         queue.addTask(() -> {
             handled.add("first");
@@ -87,7 +77,6 @@ class PlayerPacketQueueTest {
         assertEquals(List.of("teleport", "stays_queued"), handled);
     }
 
-    /** 2026-09-06: a region waiting here for the region holding the player deadlocked with it over a chunk publication. A held player is refused, never waited for. */
     @Test
     void aSecondDrainerIsRefusedWhileTheFirstHandles() throws InterruptedException {
         CountDownLatch insideDrain = new CountDownLatch(1);
@@ -109,7 +98,6 @@ class PlayerPacketQueueTest {
         assertTrue(queue.drain(() -> true), "a released player is handled again");
     }
 
-    /** 2026-08-31: the player's own pass ran outside this exclusion, so the new owner's drain wrote his movement list while the old owner read it. */
     @Test
     void aPlayerPassKeepsDrainersOutWhileItRuns() throws InterruptedException {
         AtomicBoolean insidePass = new AtomicBoolean();

@@ -8,7 +8,16 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.concurrent.BrokenBarrierException;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -18,8 +27,11 @@ class ChunkLevelsTest {
     private static final int LEVELS = 46;
     private static final int NONE = LEVELS - 1;
     private static final int THREADS = 8;
-    private static final int SPAN = 120;
-    private static final int CHURN = 3_000;
+    private static final int CORNER = 60;
+    private static final int SPAN = 8;
+    private static final int REACH = NONE - 20;
+    private static final int ROUNDS = 50;
+    private static final int WRITES = 40;
     private final TickEpochs epochs = new TickEpochs(0, () -> { });
     private final ChunkLevels graph = new ChunkLevels(LEVELS, epochs);
     private final Long2IntOpenHashMap reported = new Long2IntOpenHashMap();
@@ -65,7 +77,6 @@ class ChunkLevelsTest {
         assertEquals(NONE, level(11, 11));
     }
 
-    /** B09: a section stayed forever once its levels were gone, so the graphs grew with every place ever visited. */
     @Test
     void removingTheSourceRetiresItsSections() {
         graph.setSource(63, 63, 31);
@@ -147,68 +158,117 @@ class ChunkLevelsTest {
         assertTrue(reported.isEmpty());
     }
 
-    /** 2026-09-24: two threads posted the same chunk, and the expectation kept the lower source while the graph keeps the last one. Here each chunk has one writer, so its last source is known. */
     @Test
-    void aChurnFromEightThreadsSettlesLikeTheBruteForce() throws InterruptedException {
-        long[][] operations = new long[CHURN][];
-        Long2IntOpenHashMap sources = new Long2IntOpenHashMap();
-        sources.defaultReturnValue(NONE);
-        for (int index = 0; index < CHURN; index++) {
-            int chunkX = index * 37 % SPAN;
-            int chunkZ = (index * 53 + index / SPAN * 13) % SPAN;
-            int level = index % 4 == 0 ? NONE : 20 + index * 7 % (NONE - 20);
-            operations[index] = new long[] {chunkX, chunkZ, level};
-            sources.put(ChunkPos.pack(chunkX, chunkZ), level);
+    void aChurnFromEightThreadsSettlesLikeTheBruteForce() throws InterruptedException, ExecutionException {
+        ConcurrentHashMap<Long, Integer> sources = new ConcurrentHashMap<>();
+        try (ExecutorService writers = Executors.newFixedThreadPool(THREADS)) {
+            for (int round = 0; round < ROUNDS; round++) {
+                boolean removesOnly = round % 2 == 1;
+                List<Future<?>> churns = new ArrayList<>();
+                for (int thread = 0; thread < THREADS; thread++) {
+                    Random random = new Random(round * THREADS + thread);
+                    churns.add(writers.submit(() -> churn(sources, random, removesOnly)));
+                }
+
+                for (Future<?> churn : churns) {
+                    churn.get();
+                }
+
+                graph.drain(this::record);
+                assertSettled(sources, round);
+            }
         }
 
-        List<Thread> writers = new ArrayList<>();
-        for (int thread = 0; thread < THREADS; thread++) {
-            int writer = thread;
-            writers.add(Thread.ofPlatform().start(() -> churn(operations, writer)));
-        }
-
-        for (Thread writer : writers) {
-            writer.join();
-        }
-
+        sources.keySet().forEach(key -> graph.setSource(ChunkPos.getX(key), ChunkPos.getZ(key), NONE));
         graph.drain(this::record);
-        for (int chunkX = -50; chunkX < SPAN + 50; chunkX++) {
-            for (int chunkZ = -50; chunkZ < SPAN + 50; chunkZ++) {
-                assertEquals(expected(sources, chunkX, chunkZ), level(chunkX, chunkZ), "chunk %s,%s".formatted(chunkX, chunkZ));
+        assertEquals(0, graph.sectionCount(), "the sections retire once every source is gone");
+    }
+
+    @Test
+    void concurrentWritesOnTheSameChunkSettleWithoutExternalLocks() throws InterruptedException, ExecutionException {
+        try (ExecutorService writers = Executors.newFixedThreadPool(THREADS)) {
+            for (int round = 0; round < ROUNDS; round++) {
+                int target = round % 2 == 0 ? NONE - 4 : NONE;
+                CyclicBarrier start = new CyclicBarrier(THREADS);
+                List<Future<?>> runs = new ArrayList<>();
+                for (int thread = 0; thread < THREADS; thread++) {
+                    int id = thread;
+                    runs.add(writers.submit(() -> hammerSharedChunk(start, id, target)));
+                }
+
+                for (Future<?> run : runs) {
+                    run.get();
+                }
+
+                graph.drain(this::record);
+                for (int dx = -REACH; dx <= REACH; dx++) {
+                    for (int dz = -REACH; dz <= REACH; dz++) {
+                        int expected = target == NONE ? NONE : Math.min(NONE, target + Math.max(Math.abs(dx), Math.abs(dz)));
+                        assertEquals(expected, level(CORNER + dx, CORNER + dz), "round %s offset %s,%s".formatted(round, dx, dz));
+                    }
+                }
+            }
+        }
+
+        assertEquals(0, graph.sectionCount(), "the sections retire once the shared chunk source is gone");
+    }
+
+    private void hammerSharedChunk(CyclicBarrier start, int id, int target) {
+        awaitBarrier(start);
+        for (int step = 0; step < WRITES; step++) {
+            int level = (step + id) % 3 == 0 ? NONE : NONE - 1 - ((step + id) % REACH);
+            graph.setSource(CORNER, CORNER, level);
+            if (step % 5 == 0) {
+                graph.drain((_, _, _) -> { });
+            }
+        }
+
+        graph.setSource(CORNER, CORNER, target);
+    }
+
+    private static void awaitBarrier(CyclicBarrier barrier) {
+        try {
+            barrier.await();
+        } catch (InterruptedException | BrokenBarrierException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    private void churn(ConcurrentHashMap<Long, Integer> sources, Random random, boolean removesOnly) {
+        for (int written = 1; written <= WRITES; written++) {
+            int chunkX = CORNER + random.nextInt(SPAN);
+            int chunkZ = CORNER + random.nextInt(SPAN);
+            int level = removesOnly || random.nextInt(4) == 0 ? NONE : random.nextInt(NONE - REACH, NONE);
+            sources.compute(ChunkPos.pack(chunkX, chunkZ), (_, _) -> {
+                graph.setSource(chunkX, chunkZ, level);
+                return level;
+            });
+            if (written % 7 == 0) {
+                graph.drain((_, _, _) -> { });
             }
         }
     }
 
-    // A writer owns the chunks of its column modulo, and drains after some of its writes only.
-    private void churn(long[][] operations, int writer) {
-        int written = 0;
-        for (long[] operation : operations) {
-            if (operation[0] % THREADS == writer) {
-                graph.setSource((int) operation[0], (int) operation[1], (int) operation[2]);
-                drainEvery(++written);
+    private void assertSettled(Map<Long, Integer> sources, int round) {
+        for (int chunkX = CORNER - REACH; chunkX < CORNER + SPAN + REACH; chunkX++) {
+            for (int chunkZ = CORNER - REACH; chunkZ < CORNER + SPAN + REACH; chunkZ++) {
+                int x = chunkX;
+                int z = chunkZ;
+                assertEquals(expected(sources, x, z), level(x, z), () -> "chunk %s,%s of round %s".formatted(x, z, round));
             }
         }
-
-        graph.drain((_, _, _) -> { });
     }
 
-    private void drainEvery(int written) {
-        if (written % 7 == 0) {
-            graph.drain((_, _, _) -> { });
-        }
-    }
-
-    private static int expected(Long2IntOpenHashMap sources, int chunkX, int chunkZ) {
+    private static int expected(Map<Long, Integer> sources, int chunkX, int chunkZ) {
         int expected = NONE;
-        for (Long2IntOpenHashMap.Entry entry : sources.long2IntEntrySet()) {
-            int distance = Math.max(Math.abs(chunkX - ChunkPos.getX(entry.getLongKey())), Math.abs(chunkZ - ChunkPos.getZ(entry.getLongKey())));
-            expected = Math.min(expected, entry.getIntValue() + distance);
+        for (Map.Entry<Long, Integer> entry : sources.entrySet()) {
+            int distance = Math.max(Math.abs(chunkX - ChunkPos.getX(entry.getKey())), Math.abs(chunkZ - ChunkPos.getZ(entry.getKey())));
+            expected = Math.min(expected, entry.getValue() + distance);
         }
 
         return expected;
     }
 
-    /** 2026-09-04: a source at the last real level, a ticket at EMPTY, was never raised: the raise stopped one level short. */
     @Test
     void aSourceAtTheLastLevelIsPublished() {
         graph.setSource(5, 5, NONE - 1);
@@ -219,7 +279,6 @@ class ChunkLevelsTest {
         assertEquals(NONE, level(6, 5));
     }
 
-    /** 2026-09-04: a thread read the holder without the source it had just posted, its drain having found the queue empty behind another thread's poll. */
     @Test
     void holderWorkUnderTheLocksSeesTheSourcePostedBeforeIt() {
         graph.setSource(10, 10, 31);
@@ -262,7 +321,6 @@ class ChunkLevelsTest {
         assertEquals(NONE, level(10, 10));
     }
 
-    /** 2026-10-01: a region waited 186 ms on the stripes while a pool drain published the holders of a joining player's view. */
     @Test
     void aSettlePassesBetweenTwoHoldersOfAnotherDrain() throws InterruptedException {
         CountDownLatch settled = new CountDownLatch(1);

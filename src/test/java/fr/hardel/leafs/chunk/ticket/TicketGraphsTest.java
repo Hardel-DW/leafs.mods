@@ -28,7 +28,6 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 2026-09-04: a region paid 30 ms of level bookkeeping at every chunk its player crossed. */
 @ExtendWith(MinecraftBootstrap.class)
 class TicketGraphsTest {
     private final ChunkPool pool = ChunkFixtures.pool(1);
@@ -77,7 +76,6 @@ class TicketGraphsTest {
         assertTrue(threads.stream().allMatch(name -> name.startsWith("Leafs Server Chunk Worker")));
     }
 
-    /** 2026-09-27: the server thread drained the players and simulation writes of every region at each tick. 2026-10-06: a region of forty players spent a fifth of its tick draining them itself. */
     @Test
     void aTickEndHandsItsWritesToThePool() {
         List<String> drainers = new CopyOnWriteArrayList<>();
@@ -86,7 +84,7 @@ class TicketGraphsTest {
             drainers.add(Thread.currentThread().getName());
             drained.countDown();
         }, pool);
-        RegionTickScheduler scheduler = new RegionTickScheduler(Thread.currentThread().getThreadGroup(), epochs, false,
+        RegionTickScheduler scheduler = new RegionTickScheduler(epochs, false,
             new LeafsWatchdog(Duration.ofSeconds(60).toNanos(), () -> 0L, _ -> Map.of(), _ -> { }, _ -> { }), (_, _) -> { });
         scheduler.start();
         TestTickHandle region = new TestTickHandle(1, () -> {
@@ -103,7 +101,6 @@ class TicketGraphsTest {
         assertTrue(drainers.getFirst().startsWith("Leafs Server Chunk Worker"));
     }
 
-    /** 2026-09-25: a light task drained the whole loading graph, and a region waited 71 ms on it. */
     @Test
     void aWorkerHandsTheLoadingDrainOver() {
         graphs.listen(() -> loading, (key, old, now) -> {}, (key, old, now) -> {}, pool);
@@ -122,7 +119,6 @@ class TicketGraphsTest {
         TestThreads.await(published);
     }
 
-    /** 2026-09-27: a bystander drained a player's move between its leave and its enter, and his whole view lost its tickets. */
     @Test
     void aBystanderLeavesThePlayerMoveToItsWriter() throws InterruptedException {
         TicketStorage storage = new TicketStorage();

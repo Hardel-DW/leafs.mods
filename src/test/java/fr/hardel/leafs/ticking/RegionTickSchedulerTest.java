@@ -34,7 +34,7 @@ class RegionTickSchedulerTest {
 
     private RegionTickScheduler started(TickEpochs epochs, boolean regionThreadNames, BiConsumer<TickHandle, Throwable> failurePolicy) {
         LeafsWatchdog watchdog = new LeafsWatchdog(Duration.ofSeconds(60).toNanos(), () -> 0L, _ -> Map.of(), _ -> { }, _ -> { });
-        scheduler = new RegionTickScheduler(Thread.currentThread().getThreadGroup(), epochs, regionThreadNames, watchdog, failurePolicy);
+        scheduler = new RegionTickScheduler(epochs, regionThreadNames, watchdog, failurePolicy);
         scheduler.start();
         return scheduler;
     }
@@ -43,7 +43,6 @@ class RegionTickSchedulerTest {
         return started(new TickEpochs(1, () -> { }), false, (_, failure) -> failures.add(failure));
     }
 
-    /** The single worker ticks another handle twice: anything it would wrongly tick again had its turn meanwhile. */
     private static void twoTicksOfAnotherHandle(RegionTickScheduler scheduler) {
         CountDownLatch twoTicks = new CountDownLatch(2);
         TestTickHandle other = new TestTickHandle(99, twoTicks::countDown);
@@ -72,7 +71,6 @@ class RegionTickSchedulerTest {
         TestThreads.until(() -> worker.get().getName().startsWith("Leafs Server Region Worker"));
     }
 
-    /** 2026-08-04 lost GUI packets: only a region tick on a worker batches sends, everyone else keeps vanilla's flush. */
     @Test
     void onlyARegionWorkerSuspendsTheFlush() {
         started();
@@ -92,7 +90,6 @@ class RegionTickSchedulerTest {
         assertFalse(PacketRouting.scopedFlush(false));
     }
 
-    /** 2026-10-16: Open Parties and Claims turned its loot protection off, the server tick count moved between two hooks of one sheep death. */
     @Test
     void aRegionTickKeepsTheServerTickItBeganAt() throws InterruptedException {
         AtomicInteger serverTicks = new AtomicInteger(40);
@@ -135,7 +132,6 @@ class RegionTickSchedulerTest {
         assertTrue(failures.isEmpty());
     }
 
-    /** 2026-09-23: a Leafs wait ignored the interrupt, so a worker waiting on a failed chunk blocked the server stop forever. */
     @Test
     void aCrashShutdownEndsATickStuckInAWait() {
         started();
@@ -187,7 +183,6 @@ class RegionTickSchedulerTest {
         assertEquals(3, ticks.get(), "a cancelled handle must stop ticking");
     }
 
-    /** 2026-09-23: a start missed behind the server thread retried one period later, in phase with the next server tick, so the region never ticked again. */
     @Test
     void aMissedStartWaitsTheServerTickEndThenRuns() {
         started();
@@ -234,7 +229,6 @@ class RegionTickSchedulerTest {
         assertEquals("boom", failures.peek().getMessage());
     }
 
-    /** 2026-09-28: a tick-end drain that threw escaped the worker loop through its finally, and the worker died without the failure policy. */
     @Test
     void aTickEndDrainThatThrowsGoesThroughTheFailurePolicyAndTheWorkerLivesOn() {
         CountDownLatch failed = new CountDownLatch(1);

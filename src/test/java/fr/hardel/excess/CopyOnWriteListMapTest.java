@@ -11,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** 2026-08-30: Lithium overwrites ClassInstanceMultiMap.find, so the class lists must become copy-on-write in the map, never at a call site inside find. */
 class CopyOnWriteListMapTest {
 
     @Test

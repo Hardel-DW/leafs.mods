@@ -61,7 +61,6 @@ class RegionizerFuzzTest {
         }
     }
 
-    /** 2026-10-06: a region that waited for a merge took its target in instead and was never scheduled again, the world stood still. */
     private static void assertEveryRegionIsScheduledOrWaitsForAMerge(Regionizer<Object> regionizer, RecordingCallbacks callbacks, int operation) {
         for (Region<Object> region : regionizer.regionsView()) {
             assertTrue(callbacks.scheduled.contains(region.id()) || !region.mergeIntoLater.isEmpty(),

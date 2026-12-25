@@ -1,7 +1,6 @@
 package fr.hardel.leafs.region;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import it.unimi.dsi.fastutil.longs.LongList;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -43,7 +42,7 @@ class RecordingCallbacks implements RegionCallbacks<Object> {
     }
 
     @Override
-    public void merge(Region<Object> from, Region<Object> into, LongList movedChunks) {
+    public void merge(Region<Object> from, Region<Object> into) {
         events.add("merge #%s->#%s".formatted(from.id(), into.id()));
     }
 

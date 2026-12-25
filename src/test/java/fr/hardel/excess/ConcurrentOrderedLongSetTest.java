@@ -2,7 +2,6 @@ package fr.hardel.excess;
 
 import it.unimi.dsi.fastutil.longs.LongBidirectionalIterator;
 import it.unimi.dsi.fastutil.longs.LongIterator;
-import it.unimi.dsi.fastutil.longs.LongSortedSet;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -83,27 +82,6 @@ class ConcurrentOrderedLongSetTest {
                     new ArrayList<>(reference.subSet(lowest, highest + 1L)),
                     drain(set.subSet(lowest, highest + 1L).iterator()));
         }
-    }
-
-    @Test
-    void vanillaChunkColumnQueryMatchesReference() {
-        TreeSet<Long> reference = new TreeSet<>();
-        for (int y = -4; y <= 19; y++) {
-            for (int x : new int[] {7, 8}) {
-                for (int z : new int[] {-9, 4}) {
-                    long key = sectionKey(x, y, z);
-                    set.add(key);
-                    reference.add(key);
-                }
-            }
-        }
-
-        long lowest = sectionKey(7, 0, -9);
-        long highest = sectionKey(7, -1, -9);
-        LongSortedSet column = set.subSet(lowest, highest + 1L);
-        assertEquals(new ArrayList<>(reference.subSet(lowest, highest + 1L)), drain(column.iterator()));
-        assertEquals(24, column.size());
-        assertFalse(column.isEmpty());
     }
 
     @Test

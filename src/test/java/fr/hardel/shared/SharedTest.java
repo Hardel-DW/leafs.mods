@@ -63,7 +63,6 @@ class SharedTest {
         }
     }
 
-    /** 2026-10-16: ATM 11 crashed with a StackOverflowError, the copy ArrayDeque(Collection) takes walks the facade with forEach, which copied it again. */
     @Test
     void everyFacadeWalksAndCopiesItself() {
         List<Object> collections = List.of(new HashMap<>(Map.of("a", 1)), new LinkedHashMap<>(Map.of("a", 1)), new TreeMap<>(Map.of("a", 1)), new HashSet<>(Set.of(1)),
@@ -133,7 +132,6 @@ class SharedTest {
         assertEquals(80_000, list.size());
     }
 
-    /** 2026-10-16: a HashMap filled by two regions while the server tick walked it threw ConcurrentModificationException. Stellaris walks its planets with a for loop. */
     @Test
     void walkingWhileAnotherThreadWritesNeverThrows() throws InterruptedException {
         Map<Integer, Integer> map = shared(new HashMap<>());
@@ -201,7 +199,6 @@ class SharedTest {
         assertEquals(Map.of("b", 2, "c", 3), tree);
     }
 
-    /** 2026-10-16: exmachina and FramedBlocks fill a set or a map they create inside computeIfAbsent of a shared map, from several regions. */
     @Test
     void computeSharesTheCollectionItCreates() {
         Map<String, Set<Integer>> map = shared(new HashMap<>());
@@ -215,7 +212,6 @@ class SharedTest {
         assertSame(positions, chunks.get(4L));
     }
 
-    /** A collection read every tick and rarely written is copied once per write, not once per walk. */
     @Test
     void aWalkReusesTheCopyUntilTheCollectionChanges() {
         Map<String, Integer> map = shared(new HashMap<>(Map.of("a", 1, "b", 2)));
@@ -246,7 +242,6 @@ class SharedTest {
         assertNotEquals(9, ((Map<?, ?>) afterIterator).get(entry.getKey()), "the shared copy is never written");
     }
 
-    /** 2026-10-16: in ATM 11, Stellaris spent 2.6 s of region ticks walking its planets through a reflective proxy, one call per hasNext and next. */
     @Test
     void aForLoopWalksWithoutReflection() {
         List<Integer> list = shared(new ArrayList<>(List.of(1, 2)));
@@ -269,7 +264,6 @@ class SharedTest {
         assertEquals(2, map.get("b"));
     }
 
-    /** The for loop of a mod: iterator() on the facade itself, then hasNext and next across several calls. */
     private static void walk(Iterable<?> iterable) {
         for (Object _ : iterable) {
             Thread.onSpinWait();
