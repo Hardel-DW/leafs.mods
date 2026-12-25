@@ -9,8 +9,6 @@ import it.unimi.dsi.fastutil.objects.ObjectIterators;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
 import org.jspecify.annotations.NonNull;
 
-import java.util.Iterator;
-import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
 import java.util.function.Predicate;
@@ -134,28 +132,6 @@ public final class ConcurrentObject2BooleanMap<K> extends AbstractObject2Boolean
 
     @Override
     public ObjectSet<Object2BooleanMap.Entry<K>> object2BooleanEntrySet() {
-        return new AbstractObjectSet<>() {
-            @Override
-            public @NonNull ObjectIterator<Object2BooleanMap.Entry<K>> iterator() {
-                Iterator<Map.Entry<K, Boolean>> backing = map.entrySet().iterator();
-                return new ObjectIterator<>() {
-                    @Override
-                    public boolean hasNext() {
-                        return backing.hasNext();
-                    }
-
-                    @Override
-                    public Object2BooleanMap.Entry<K> next() {
-                        Map.Entry<K, Boolean> entry = backing.next();
-                        return new BasicEntry<>(entry.getKey(), entry.getValue());
-                    }
-                };
-            }
-
-            @Override
-            public int size() {
-                return map.size();
-            }
-        };
+        return new ConcurrentEntries<>(map, map::get, BasicEntry::new);
     }
 }

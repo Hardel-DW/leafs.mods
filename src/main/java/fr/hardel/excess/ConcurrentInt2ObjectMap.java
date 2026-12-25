@@ -3,16 +3,10 @@ package fr.hardel.excess;
 import it.unimi.dsi.fastutil.ints.AbstractInt2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectFunction;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.objects.AbstractObjectSet;
 import it.unimi.dsi.fastutil.objects.ObjectCollection;
-import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
-import it.unimi.dsi.fastutil.objects.ObjectSpliterator;
-import it.unimi.dsi.fastutil.objects.ObjectSpliterators;
 import org.jspecify.annotations.NonNull;
 
-import java.util.Iterator;
-import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
 import java.util.function.IntFunction;
@@ -122,38 +116,6 @@ public final class ConcurrentInt2ObjectMap<V> extends AbstractInt2ObjectMap<V> {
 
     @Override
     public ObjectSet<Int2ObjectMap.Entry<V>> int2ObjectEntrySet() {
-        return new AbstractObjectSet<>() {
-            @Override
-            public @NonNull ObjectIterator<Int2ObjectMap.Entry<V>> iterator() {
-                Iterator<Map.Entry<Integer, V>> backing = map.entrySet().iterator();
-                return new ObjectIterator<>() {
-                    @Override
-                    public boolean hasNext() {
-                        return backing.hasNext();
-                    }
-
-                    @Override
-                    public Int2ObjectMap.Entry<V> next() {
-                        Map.Entry<Integer, V> entry = backing.next();
-                        return new BasicEntry<>(entry.getKey(), entry.getValue());
-                    }
-                };
-            }
-
-            @Override
-            public @NonNull ObjectSpliterator<Int2ObjectMap.Entry<V>> spliterator() {
-                return ObjectSpliterators.asSpliteratorUnknownSize(iterator(), 0);
-            }
-
-            @Override
-            public int size() {
-                return map.size();
-            }
-
-            @Override
-            public boolean contains(Object object) {
-                return object instanceof Map.Entry<?, ?> entry && entry.getKey() instanceof Integer key && entry.getValue() != null && entry.getValue().equals(map.get(key));
-            }
-        };
+        return new ConcurrentEntries<>(map, map::get, BasicEntry::new);
     }
 }

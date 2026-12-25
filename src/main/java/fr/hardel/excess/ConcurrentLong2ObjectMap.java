@@ -5,16 +5,10 @@ import it.unimi.dsi.fastutil.longs.AbstractLong2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectFunction;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import it.unimi.dsi.fastutil.objects.AbstractObjectSet;
 import it.unimi.dsi.fastutil.objects.ObjectCollection;
-import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
-import it.unimi.dsi.fastutil.objects.ObjectSpliterator;
-import it.unimi.dsi.fastutil.objects.ObjectSpliterators;
 import org.jspecify.annotations.NonNull;
 
-import java.util.Iterator;
-import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
 import java.util.function.LongFunction;
@@ -130,38 +124,6 @@ public final class ConcurrentLong2ObjectMap<V> extends AbstractLong2ObjectMap<V>
 
     @Override
     public ObjectSet<Long2ObjectMap.Entry<V>> long2ObjectEntrySet() {
-        return new AbstractObjectSet<>() {
-            @Override
-            public ObjectIterator<Long2ObjectMap.Entry<V>> iterator() {
-                Iterator<Map.Entry<Long, V>> backing = map.entrySet().iterator();
-                return new ObjectIterator<>() {
-                    @Override
-                    public boolean hasNext() {
-                        return backing.hasNext();
-                    }
-
-                    @Override
-                    public Long2ObjectMap.Entry<V> next() {
-                        Map.Entry<Long, V> entry = backing.next();
-                        return new BasicEntry<>(HashCommon.invMix(entry.getKey()), entry.getValue());
-                    }
-                };
-            }
-
-            @Override
-            public @NonNull ObjectSpliterator<Long2ObjectMap.Entry<V>> spliterator() {
-                return ObjectSpliterators.asSpliteratorUnknownSize(iterator(), 0);
-            }
-
-            @Override
-            public int size() {
-                return map.size();
-            }
-
-            @Override
-            public boolean contains(Object object) {
-                return object instanceof Map.Entry<?, ?> entry && entry.getKey() instanceof Long key && entry.getValue() != null && entry.getValue().equals(get(key.longValue()));
-            }
-        };
+        return new ConcurrentEntries<>(map, key -> key instanceof Long boxed ? map.get(HashCommon.mix(boxed.longValue())) : null, (mixed, value) -> new BasicEntry<>(HashCommon.invMix(mixed), value));
     }
 }
