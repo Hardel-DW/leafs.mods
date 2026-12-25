@@ -1,6 +1,5 @@
 package fr.hardel.leafs.debug;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import fr.hardel.leafs.chunk.owner.Work;
 import fr.hardel.leafs.region.Region;
@@ -10,6 +9,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.DimensionArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -21,8 +21,8 @@ public final class CrashCommand {
     static LiteralArgumentBuilder<CommandSourceStack> tree() {
         return Commands.literal("crash")
             .then(Commands.argument("dimension", DimensionArgument.dimension())
-                .then(Commands.argument("region", IntegerArgumentType.integer(0))
-                    .executes(context -> crash(context.getSource(), DimensionArgument.getDimension(context, "dimension"), IntegerArgumentType.getInteger(context, "region")))));
+                .then(Commands.argument("region", IntegerArgument.integer(0))
+                    .executes(context -> crash(context.getSource(), DimensionArgument.getDimension(context, "dimension"), IntegerArgument.getInteger(context, "region")))));
     }
 
     private static int crash(CommandSourceStack source, ServerLevel level, int regionId) {

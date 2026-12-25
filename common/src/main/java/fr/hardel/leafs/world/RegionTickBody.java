@@ -79,7 +79,7 @@ public final class RegionTickBody {
         time.beginTick(TickingManager.of(level.getServer()).state());
         TickRateManager tickRateManager = time.rate();
         boolean runs = tickRateManager.runsNormally();
-        if (runs && !level.isDebug()) {
+        if (runs) {
             long currentTick = time.currentTick();
             worldData.blockTicks().drain(owned.simulated(), level::isPositionTickingWithEntitiesLoaded, currentTick, level::tickBlock);
             stages.mark(TickStages.regionBlockTicks);
@@ -91,7 +91,7 @@ public final class RegionTickBody {
 
         ChunkBroadcasts.held(((ChangedChunksAccess) level.getChunkSource()).leafs$changedHolders(), chunks.owners());
         stages.mark(TickStages.regionBroadcast);
-        RegionEntityTracking.tickRegion(level, owned, entities);
+        RegionEntityTracking.pair(level, owned, entities);
         stages.mark(TickStages.regionTracking);
         if (runs) {
             runBlockEvents(owned);
@@ -104,6 +104,9 @@ public final class RegionTickBody {
             tickBlockEntities(runs, owned);
             stages.mark(TickStages.regionBlockEntities);
         }
+
+        RegionEntityTracking.send(level, entities);
+        stages.mark(TickStages.regionTracking);
 
         long intakeDeadlineNanos = Math.max(tickDeadlineNanos, System.nanoTime() + level.tickRateManager().nanosecondsPerTick() / 10);
         long sendDeadlineNanos = shareOf(intakeDeadlineNanos, 3);

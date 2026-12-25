@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.entity.ai.village.poi.PoiRecord;
+import net.minecraft.world.entity.ai.village.poi.PoiSection;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -54,9 +55,9 @@ public abstract class PoiManagerMixin {
         leafs$lock().runLocked(() -> original.call(sectionPos));
     }
 
-    @WrapMethod(method = "onSectionLoad")
-    private void leafs$sectionLoadUnderTheLock(long sectionPos, Operation<Void> original) {
-        leafs$lock().runLocked(() -> original.call(sectionPos));
+    @WrapMethod(method = "onSectionLoad(Lnet/minecraft/world/entity/ai/village/poi/PoiSection;J)V")
+    private void leafs$sectionLoadUnderTheLock(PoiSection section, long sectionPos, Operation<Void> original) {
+        leafs$lock().runLocked(() -> original.call(section, sectionPos));
     }
 
     @WrapMethod(method = "take")

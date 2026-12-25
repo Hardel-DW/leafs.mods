@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import fr.hardel.leafs.global.SharedStateMonitor;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -30,11 +30,11 @@ public abstract class StructureMixin {
     public abstract StructureType<?> type();
 
     @WrapMethod(method = "generate")
-    private StructureStart leafs$oneLegacyStartPerType(Holder<Structure> selected, ResourceKey<Level> dimension, RegistryAccess registryAccess, ChunkGenerator chunkGenerator,
+    private StructureStart leafs$oneLegacyStartPerType(Holder<Structure> selected, ResourceKey<Level> dimension, HolderGetter.Provider registryAccess, ChunkGenerator chunkGenerator,
         BiomeSource biomeSource, Climate.Sampler climateSampler, RandomState randomState, StructureTemplateManager structureTemplateManager, long seed, ChunkPos sourceChunkPos,
-        int references, LevelHeightAccessor heightAccessor, Predicate<Holder<Biome>> validBiome, Operation<StructureStart> original) {
+        LevelHeightAccessor heightAccessor, Predicate<Holder<Biome>> validBiome, Operation<StructureStart> original) {
         Supplier<StructureStart> start = () -> original.call(selected, dimension, registryAccess, chunkGenerator, biomeSource, climateSampler, randomState,
-            structureTemplateManager, seed, sourceChunkPos, references, heightAccessor, validBiome);
+            structureTemplateManager, seed, sourceChunkPos, heightAccessor, validBiome);
         return type() == StructureType.JIGSAW ? start.get() : SharedStateMonitor.call(type(), start);
     }
 }

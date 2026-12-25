@@ -26,9 +26,4 @@ public abstract class ServerCommonPacketListenerImplMixin {
         TickingManager.of(this.server).metrics().packetsOut().increment();
         original.call(connection, packet, listener, PacketRouting.scopedFlush(flush));
     }
-
-    @WrapOperation(method = "disconnect(Lnet/minecraft/network/DisconnectionDetails;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;executeBlocking(Ljava/lang/Runnable;)V"))
-    private void leafs$nonBlockingTeardownOffThread(MinecraftServer server, Runnable teardown, Operation<Void> original) {
-        PacketRouting.runTeardown(server, teardown, () -> original.call(server, teardown));
-    }
 }

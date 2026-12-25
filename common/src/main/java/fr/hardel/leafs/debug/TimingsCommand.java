@@ -1,6 +1,5 @@
 package fr.hardel.leafs.debug;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import fr.hardel.leafs.metrics.StageTimings;
 import fr.hardel.leafs.metrics.TickStages.TickFamily;
@@ -16,6 +15,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.DimensionArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -33,8 +33,8 @@ public final class TimingsCommand {
             .executes(context -> global(context.getSource()))
             .then(Commands.argument("dimension", DimensionArgument.dimension())
                 .executes(context -> serial(context.getSource(), DimensionArgument.getDimension(context, "dimension")))
-                .then(Commands.argument("region", IntegerArgumentType.integer(0))
-                    .executes(context -> region(context.getSource(), DimensionArgument.getDimension(context, "dimension"), IntegerArgumentType.getInteger(context, "region")))));
+                .then(Commands.argument("region", IntegerArgument.integer(0))
+                    .executes(context -> region(context.getSource(), DimensionArgument.getDimension(context, "dimension"), IntegerArgument.getInteger(context, "region")))));
     }
 
     private static int global(CommandSourceStack source) {

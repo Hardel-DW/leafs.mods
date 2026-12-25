@@ -10,6 +10,15 @@ public final class SerialEvents {
     private SerialEvents() {
     }
 
+    public static void deliver(Runnable event) {
+        DELIVERY.lock();
+        try {
+            event.run();
+        } finally {
+            DELIVERY.unlock();
+        }
+    }
+
     public static <T> T deliver(Supplier<T> event) {
         DELIVERY.lock();
         try {

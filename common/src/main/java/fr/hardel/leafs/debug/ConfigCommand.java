@@ -1,7 +1,5 @@
 package fr.hardel.leafs.debug;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -10,7 +8,10 @@ import fr.hardel.leafs.LeafsConfig.Setting;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 
 import java.util.Arrays;
@@ -23,11 +24,11 @@ public final class ConfigCommand {
     static LiteralArgumentBuilder<CommandSourceStack> tree() {
         return Commands.literal("config")
             .executes(context -> show(context.getSource()))
-            .then(Commands.argument("key", StringArgumentType.word())
-                .suggests((_, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(Setting.values()).map(Setting::key), builder))
-                .executes(context -> show(context.getSource(), StringArgumentType.getString(context, "key")))
-                .then(Commands.argument("value", IntegerArgumentType.integer())
-                    .executes(context -> set(context.getSource(), StringArgumentType.getString(context, "key"), IntegerArgumentType.getInteger(context, "value")))));
+            .then(Commands.argument("key", StringArgument.word())
+                .suggests(SuggestionProviders.serverOnly((_, _, builder) -> SuggestionContext.suggest(Arrays.stream(Setting.values()).map(Setting::key), builder)))
+                .executes(context -> show(context.getSource(), StringArgument.getString(context, "key")))
+                .then(Commands.argument("value", IntegerArgument.integer())
+                    .executes(context -> set(context.getSource(), StringArgument.getString(context, "key"), IntegerArgument.getInteger(context, "value")))));
     }
 
     private static int show(CommandSourceStack source) {

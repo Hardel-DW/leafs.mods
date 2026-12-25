@@ -1,12 +1,12 @@
 package fr.hardel.leafs.debug;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import fr.hardel.leafs.chunk.LevelChunks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -27,10 +27,10 @@ public final class LagCommand {
     static LiteralArgumentBuilder<CommandSourceStack> tree() {
         return Commands.literal("lag")
             .then(Commands.literal("clear").executes(context -> clear(context.getSource())))
-            .then(Commands.argument("ms", IntegerArgumentType.integer(1, 1000))
-                .executes(context -> add(context.getSource(), BlockPos.containing(context.getSource().getPosition()), IntegerArgumentType.getInteger(context, "ms")))
+            .then(Commands.argument("ms", IntegerArgument.integer(1, 1000))
+                .executes(context -> add(context.getSource(), BlockPos.containing(context.getSource().getPosition()), IntegerArgument.getInteger(context, "ms")))
                 .then(Commands.argument("pos", BlockPosArgument.blockPos())
-                    .executes(context -> add(context.getSource(), BlockPosArgument.getBlockPos(context, "pos"), IntegerArgumentType.getInteger(context, "ms")))));
+                    .executes(context -> add(context.getSource(), BlockPosArgument.getBlockPos(context, "pos"), IntegerArgument.getInteger(context, "ms")))));
     }
 
     private static int add(CommandSourceStack source, BlockPos pos, int millis) throws CommandSyntaxException {

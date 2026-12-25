@@ -1,6 +1,7 @@
 package fr.hardel.leafs.debug;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 
@@ -10,7 +11,7 @@ public final class LeafsCommand {
     }
 
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
-        return Commands.literal("leafs").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+        return Commands.literal("leafs").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
             .then(RegionsCommand.tree())
             .then(ChunkCommand.tree())
             .then(TimingsCommand.tree())

@@ -21,7 +21,6 @@
 		"chunk.ServerLevelMixin",
 		"chunk.StructureMixin",
 		"chunk.StructurePieceMixin",
-		"chunk.StructureTemplatePaletteMixin",
 		"chunk.TicketStorageMixin",
 		"entity.ChunkMapMixin",
 		"entity.ClassInstanceMultiMapMixin",

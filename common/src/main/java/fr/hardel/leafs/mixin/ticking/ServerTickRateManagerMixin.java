@@ -5,8 +5,10 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import fr.hardel.leafs.ticking.TickOrders;
 import fr.hardel.leafs.ticking.TickState;
 import fr.hardel.leafs.ticking.TickingManager;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerTickRateManager;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -41,7 +43,7 @@ public abstract class ServerTickRateManagerMixin implements TickOrders {
     public abstract boolean isSprinting();
 
     @Shadow
-    private void finishTickSprint() {
+    private void finishTickSprint(@Nullable CommandSourceStack source) {
         throw new IllegalStateException("Shadowed method body");
     }
 
@@ -90,12 +92,12 @@ public abstract class ServerTickRateManagerMixin implements TickOrders {
     }
 
     @WrapMethod(method = "stopSprinting")
-    private boolean leafs$stopTheSprintEverywhere(Operation<Boolean> original) {
+    private boolean leafs$stopTheSprintEverywhere(CommandSourceStack source, Operation<Boolean> original) {
         if (remainingSprintTicks > 0 || !isSprinting()) {
-            return original.call();
+            return original.call(source);
         }
 
-        finishTickSprint();
+        finishTickSprint(source);
         return true;
     }
 
@@ -106,7 +108,7 @@ public abstract class ServerTickRateManagerMixin implements TickOrders {
         }
 
         if (TickingManager.of(server).everyRegion(time -> time.sprinted(leafs$sprint))) {
-            finishTickSprint();
+            finishTickSprint(null);
             return false;
         }
 
@@ -115,10 +117,10 @@ public abstract class ServerTickRateManagerMixin implements TickOrders {
     }
 
     @WrapMethod(method = "finishTickSprint")
-    private void leafs$reportTheWholeSprint(Operation<Void> original) {
+    private void leafs$reportTheWholeSprint(@Nullable CommandSourceStack source, Operation<Void> original) {
         leafs$sprint = leafs$next(leafs$sprint, 0);
         sprintTimeSpend = System.nanoTime() - leafs$sprintStartNanos;
-        original.call();
+        original.call(source);
     }
 
     @Unique

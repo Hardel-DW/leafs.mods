@@ -17,7 +17,7 @@ public final class RegionEntityTracking {
     private RegionEntityTracking() {
     }
 
-    public static void tickRegion(ServerLevel level, RegionChunks chunks, RegionEntities entities) {
+    public static void pair(ServerLevel level, RegionChunks chunks, RegionEntities entities) {
         ChunkMap chunkMap = level.getChunkSource().chunkMap;
         Int2ObjectMap<ChunkMap.TrackedEntity> entityMap = chunkMap.entityMap;
         long since = entities.lastTrackingNanos();
@@ -58,16 +58,23 @@ public final class RegionEntityTracking {
 
             if (sectionChanged) {
                 tracked.lastSectionPos = newPos;
-            }
-
-            if (sectionChanged || tracked.entity.needsSync || chunkMap.getDistanceManager().inEntityTickingRange(newPos.chunk().pack())) {
-                tracked.serverEntity.sendChanges();
+                tracked.sectionPosChanged = true;
             }
         });
 
         entities.forEach(entity -> {
             if (entity instanceof ServerPlayer player) {
                 chunkMap.updateChunkTracking(player);
+            }
+        });
+    }
+
+    public static void send(ServerLevel level, RegionEntities entities) {
+        Int2ObjectMap<ChunkMap.TrackedEntity> entityMap = level.getChunkSource().chunkMap.entityMap;
+        entities.forEach(entity -> {
+            ChunkMap.TrackedEntity tracked = entityMap.get(entity.getId());
+            if (tracked != null) {
+                tracked.sendChanges();
             }
         });
     }

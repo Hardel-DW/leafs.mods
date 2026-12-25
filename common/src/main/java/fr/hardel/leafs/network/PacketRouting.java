@@ -3,7 +3,6 @@ package fr.hardel.leafs.network;
 import fr.hardel.leafs.thread.GameThreads;
 import fr.hardel.leafs.ticking.TickingManager;
 import net.minecraft.network.PacketProcessor;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 
 import java.util.concurrent.Executor;
@@ -25,15 +24,6 @@ public final class PacketRouting {
 
     public static boolean scopedFlush(boolean vanillaFlush) {
         return vanillaFlush && !GameThreads.isRegionWorker();
-    }
-
-    public static void runTeardown(MinecraftServer server, Runnable teardown, Runnable vanillaBlocking) {
-        if (GameThreads.isGame()) {
-            vanillaBlocking.run();
-            return;
-        }
-
-        server.execute(teardown);
     }
 
     public static Executor playerTaskExecutor(ServerGamePacketListenerImpl listener) {

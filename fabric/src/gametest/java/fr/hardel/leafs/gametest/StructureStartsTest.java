@@ -16,9 +16,11 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureCheckResult;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -42,7 +44,7 @@ public final class StructureStartsTest {
         List<String> differing = new ArrayList<>();
         try (ExecutorService pool = Executors.newFixedThreadPool(12)) {
             level.registryAccess().lookupOrThrow(Registries.STRUCTURE).listElements().forEach(structure -> {
-                List<CompoundTag> alone = IntStream.range(0, POSITIONS).mapToObj(index -> start(level, structure, index)).toList();
+                List<Optional<CompoundTag>> alone = IntStream.range(0, POSITIONS).mapToObj(index -> start(level, structure, index)).toList();
                 List<CompletableFuture<Boolean>> together = IntStream.range(0, POSITIONS * COPIES)
                     .mapToObj(index -> CompletableFuture.supplyAsync(() -> start(level, structure, index % POSITIONS).equals(alone.get(index % POSITIONS)), pool))
                     .toList();
@@ -62,7 +64,7 @@ public final class StructureStartsTest {
         ValidStart found = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).listElements()
             .filter(structure -> !state.getPlacementsForStructure(structure).isEmpty())
             .flatMap(structure -> IntStream.range(0, POSITIONS).mapToObj(index -> new ValidStart(structure, generated(level, structure, index))))
-            .filter(candidate -> candidate.start().isValid())
+            .filter(candidate -> candidate.start() != null)
             .findFirst()
             .orElseThrow();
         ProtoChunk chunk = new ProtoChunk(found.start().getChunkPos(), UpgradeData.EMPTY, level, level.palettedContainerFactory(), null);
@@ -76,17 +78,16 @@ public final class StructureStartsTest {
 
     private record ValidStart(Holder<Structure> structure, StructureStart start) {}
 
-    private static CompoundTag start(ServerLevel level, Holder<Structure> structure, int index) {
-        StructureStart start = generated(level, structure, index);
-        return start.createTag(StructurePieceSerializationContext.fromLevel(level), start.getChunkPos());
+    private static Optional<CompoundTag> start(ServerLevel level, Holder<Structure> structure, int index) {
+        return Optional.ofNullable(generated(level, structure, index)).map(start -> start.createTag(StructurePieceSerializationContext.fromLevel(level), start.getChunkPos()));
     }
 
-    private static StructureStart generated(ServerLevel level, Holder<Structure> structure, int index) {
+    private static @Nullable StructureStart generated(ServerLevel level, Holder<Structure> structure, int index) {
         ChunkPos pos = new ChunkPos(1000 + index * 37, -700 + index * 53);
         ChunkGenerator generator = level.getChunkSource().getGenerator();
         ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
         return structure.value().generate(structure, level.dimension(), level.registryAccess(), generator, generator.getBiomeSource(),
             state.randomState().createClimateSampler(SamplerContext.builder().enableCaches().build()), state.randomState(), level.getStructureTemplateManager(),
-            state.getLevelSeed(), pos, 0, level, _ -> true);
+            state.getLevelSeed(), pos, level, _ -> true);
     }
 }

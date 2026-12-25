@@ -8,9 +8,9 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import org.junit.jupiter.api.Test;
@@ -39,7 +39,7 @@ class StructureStartConcurrencyTest {
         }
 
         @Override
-        public BiomeResolver createResolver(Climate.Sampler sampler) {
+        public NoiseBiomeResolver createResolver(Climate.Sampler sampler) {
             return (_, _, _) -> null;
         }
     };
@@ -120,7 +120,7 @@ class StructureStartConcurrencyTest {
         }
 
         private void start() {
-            generate(Holder.direct(this), Level.OVERWORLD, null, null, NO_BIOMES, null, null, null, 0L, new ChunkPos(0, 0), 0, null, _ -> true);
+            generate(Holder.direct(this), Level.OVERWORLD, null, null, NO_BIOMES, null, null, null, 0L, new ChunkPos(0, 0), null, _ -> true);
         }
 
         @Override

@@ -10,7 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
-import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.entity.ai.village.poi.PoiTypeIds;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 
@@ -25,9 +25,9 @@ public final class PoiWriteTest {
 
         helper.startSequence()
             .thenExecute(() -> helper.setBlock(bell, Blocks.BELL))
-            .thenWaitUntil(() -> helper.assertTrue(pois.existsAtPosition(PoiTypes.MEETING, absolute), "the bell registers its meeting point"))
+            .thenWaitUntil(() -> helper.assertTrue(pois.existsAtPosition(PoiTypeIds.MEETING, absolute), "the bell registers its meeting point"))
             .thenExecute(() -> helper.setBlock(bell, Blocks.AIR))
-            .thenWaitUntil(() -> helper.assertFalse(pois.existsAtPosition(PoiTypes.MEETING, absolute), "the removed bell drops its meeting point"))
+            .thenWaitUntil(() -> helper.assertFalse(pois.existsAtPosition(PoiTypeIds.MEETING, absolute), "the removed bell drops its meeting point"))
             .thenSucceed();
     }
 
@@ -42,10 +42,10 @@ public final class PoiWriteTest {
 
         helper.startSequence()
             .thenExecute(() -> helper.setBlock(bell, Blocks.BELL))
-            .thenWaitUntil(() -> helper.assertTrue(pois.existsAtPosition(PoiTypes.MEETING, absolute), "the bell registers its meeting point"))
+            .thenWaitUntil(() -> helper.assertTrue(pois.existsAtPosition(PoiTypeIds.MEETING, absolute), "the bell registers its meeting point"))
             .thenExecute(() -> {
                 level.getChunkSource().save(true);
-                helper.assertTrue(pois.take(type -> type.is(PoiTypes.MEETING), (type, pos) -> pos.equals(absolute), absolute, 1).isPresent(), "the bell is claimed");
+                helper.assertTrue(pois.take(type -> type.is(PoiTypeIds.MEETING), (type, pos) -> pos.equals(absolute), absolute, 1).isPresent(), "the bell is claimed");
             })
             .thenWaitUntil(() -> {
                 if (regions.worldDataAt(chunk.x(), chunk.z()).savedEpoch() == regions.autosaveEpoch()) {
@@ -64,7 +64,7 @@ public final class PoiWriteTest {
         BlockPos bell = helper.absolutePos(new BlockPos(1, 1, 1)).offset(FAR, 0, FAR);
         PoiManager pois = level.getPoiManager();
         LevelChunks.of(level).pool().execute(() -> level.updatePOIOnBlockStateChange(bell, Blocks.AIR.defaultBlockState(), Blocks.BELL.defaultBlockState()));
-        while (!pois.existsAtPosition(PoiTypes.MEETING, bell)) {
+        while (!pois.existsAtPosition(PoiTypeIds.MEETING, bell)) {
             Thread.onSpinWait();
         }
 
