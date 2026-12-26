@@ -1,6 +1,6 @@
 package fr.hardel.leafs.mixin.server.level;
 
-import fr.hardel.leafs.access.DistanceManagerAccess;
+import fr.hardel.leafs.access.LevelChunksBoundAccess;
 import fr.hardel.leafs.chunk.LevelChunks;
 import fr.hardel.leafs.chunk.ticket.ChunkLevels;
 import fr.hardel.leafs.chunk.ticket.PlayerView;
@@ -21,12 +21,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(DistanceManager.class)
-public abstract class DistanceManagerMixin implements DistanceManagerAccess {
+public abstract class DistanceManagerMixin implements LevelChunksBoundAccess {
     @Unique
     private LevelChunks leafs$chunks;
 
     @Override
-    public void leafs$bind(LevelChunks chunks) {
+    public void leafs$bindChunks(LevelChunks chunks) {
         leafs$chunks = chunks;
     }
 

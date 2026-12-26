@@ -28,6 +28,10 @@ accessible field net/minecraft/server/level/ChunkMap$TrackedEntity entity Lnet/m
 accessible field net/minecraft/server/level/ChunkMap$TrackedEntity lastSectionPos Lnet/minecraft/core/SectionPos;
 accessible field net/minecraft/server/level/ChunkMap$TrackedEntity sectionPosChanged Z
 accessible field net/minecraft/server/level/ChunkMap$TrackedEntity seenBy Ljava/util/Set;
+accessible field net/minecraft/world/level/entity/PersistentEntitySectionManager chunkVisibility Lit/unimi/dsi/fastutil/longs/Long2ObjectMap;
+accessible field net/minecraft/world/level/entity/PersistentEntitySectionManager chunksToUnload Lit/unimi/dsi/fastutil/longs/LongSet;
+accessible method net/minecraft/world/level/entity/PersistentEntitySectionManager processChunkUnload (J)Z
+accessible method net/minecraft/world/level/entity/PersistentEntitySectionManager storeChunkSections (JLjava/util/function/Consumer;)Z
 accessible field net/minecraft/world/level/entity/PersistentEntitySectionManager sectionStorage Lnet/minecraft/world/level/entity/EntitySectionStorage;
 accessible field net/minecraft/world/level/entity/EntitySectionStorage sections Lit/unimi/dsi/fastutil/longs/Long2ObjectMap;
 accessible method net/minecraft/world/level/entity/EntitySectionStorage getChunkSections (II)Lit/unimi/dsi/fastutil/longs/LongSortedSet;

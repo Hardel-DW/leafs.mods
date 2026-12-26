@@ -1,7 +1,6 @@
 package fr.hardel.leafs.chunk;
 
 import fr.hardel.leafs.access.ChunkMapAccess;
-import fr.hardel.leafs.access.ChunkWritesAccess;
 import fr.hardel.leafs.access.TicketStorageAccess;
 import fr.hardel.leafs.chunk.holder.ChunkHolders;
 import fr.hardel.leafs.chunk.holder.GenerationSteps;
@@ -65,7 +64,6 @@ public final class LevelChunks {
         this.holders = new ChunkHolders(chunkMap, graphs.loading(), table, unloading, owners, placement, tickets, steps, ticking.metrics(), regions);
         this.sweep = new UnownedSweep(level, regions, owners, pool, timeouts, table);
         this.writes = new ChunkWrites(pool, chunkMap.worker);
-        ((ChunkWritesAccess) chunkMap.worker).leafs$bind(writes);
         graphs.listen(holders::publication, regions, view.tickets().and(placement.follow()), pool);
     }
 

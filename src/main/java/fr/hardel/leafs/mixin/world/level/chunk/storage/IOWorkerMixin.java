@@ -2,8 +2,8 @@ package fr.hardel.leafs.mixin.world.level.chunk.storage;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import fr.hardel.leafs.access.ChunkWritesAccess;
-import fr.hardel.leafs.chunk.storage.ChunkWrites;
+import fr.hardel.leafs.access.LevelChunksBoundAccess;
+import fr.hardel.leafs.chunk.LevelChunks;
 import fr.hardel.leafs.chunk.storage.PendingWrite;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.StreamTagVisitor;
@@ -17,13 +17,13 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 @Mixin(IOWorker.class)
-public abstract class IOWorkerMixin implements ChunkWritesAccess {
+public abstract class IOWorkerMixin implements LevelChunksBoundAccess {
     @Unique
-    private ChunkWrites leafs$writes;
+    private @Nullable LevelChunks leafs$chunks;
 
     @Override
-    public void leafs$bind(ChunkWrites writes) {
-        leafs$writes = writes;
+    public void leafs$bindChunks(LevelChunks chunks) {
+        leafs$chunks = chunks;
     }
 
     @WrapMethod(method = "loadAsync")
@@ -43,12 +43,12 @@ public abstract class IOWorkerMixin implements ChunkWritesAccess {
 
     @WrapMethod(method = "synchronize")
     private CompletableFuture<Void> leafs$flushWhatIsOnItsWay(boolean flush, Operation<CompletableFuture<Void>> original) {
-        return leafs$writes == null ? original.call(flush) : leafs$writes.settled().thenCompose(_ -> original.call(flush));
+        return leafs$chunks == null ? original.call(flush) : leafs$chunks.writes().settled().thenCompose(_ -> original.call(flush));
     }
 
     @Unique
     private @Nullable PendingWrite leafs$pending(ChunkPos pos) {
-        return leafs$writes == null ? null : leafs$writes.pending(pos);
+        return leafs$chunks == null ? null : leafs$chunks.writes().pending(pos);
     }
 
     @Unique

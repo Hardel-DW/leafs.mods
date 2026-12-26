@@ -1,7 +1,6 @@
 package fr.hardel.leafs.chunk.storage;
 
 import fr.hardel.leafs.access.SavedEpochAccess;
-import fr.hardel.leafs.access.ServerLevelEntityAccess;
 import fr.hardel.leafs.entity.RegionEntityPersistence;
 import fr.hardel.leafs.tick.RegionWorldData;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -78,10 +77,9 @@ public final class ChunkSaves {
             return false;
         }
 
-        RegionEntityPersistence persistence = ((ServerLevelEntityAccess) level).leafs$entityPersistence();
         level.getChunkSource().chunkMap.saveChunkIfNeeded(holder, Util.getMillis());
         level.getPoiManager().flush(holder.getPos());
-        persistence.saveChunkOnOwner(holder.getPos().pack());
+        RegionEntityPersistence.of(level).saveChunkOnOwner(holder.getPos().pack());
         access.leafs$markSaved(epoch);
         return true;
     }

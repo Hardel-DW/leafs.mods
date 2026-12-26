@@ -4,32 +4,44 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import fr.hardel.leafs.access.LevelBoundAccess;
+import fr.hardel.leafs.access.ServerPlayerAccess;
 import fr.hardel.leafs.chunk.ChunkLookup;
 import fr.hardel.leafs.chunk.LevelChunks;
 import fr.hardel.leafs.thread.GameThreads;
 import fr.hardel.leafs.tick.LevelRegions;
 import fr.hardel.leafs.tick.RegionBorrow;
+import fr.hardel.leafs.tick.RegionTickBody;
+import fr.hardel.leafs.tick.TickingManager;
 import fr.hardel.leafs.tick.WorldTickContext;
+import fr.hardel.leafs.tick.metrics.TickStages;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ChunkResult;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.TicketStorage;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntFunction;
 
 @Mixin(ServerChunkCache.class)
@@ -37,6 +49,20 @@ public abstract class ServerChunkCacheMixin {
     @Shadow
     @Final
     private ServerLevel level;
+
+    @Shadow
+    private boolean spawnEnemies;
+
+    @Mutable
+    @Shadow
+    @Final
+    private Set<ChunkHolder> chunkHoldersToBroadcast;
+
+    @Inject(method = "<init>", at = @At("TAIL"))
+    private void leafs$bindPumpLevel(CallbackInfo callbackInfo) {
+        ((LevelBoundAccess) (Object) leafs$self().mainThreadProcessor).leafs$bindLevel(this.level);
+        this.chunkHoldersToBroadcast = ConcurrentHashMap.newKeySet();
+    }
 
     @Inject(method = "getChunkNow(II)Lnet/minecraft/world/level/chunk/LevelChunk;", at = @At("HEAD"), cancellable = true)
     private void leafs$concurrentReadPath(int x, int z, CallbackInfoReturnable<LevelChunk> callbackInfo) {
@@ -120,8 +146,49 @@ public abstract class ServerChunkCacheMixin {
         return loaded;
     }
 
+    @Inject(method = "move", at = @At("HEAD"))
+    private void leafs$markPlayerMoved(ServerPlayer player, CallbackInfo callbackInfo) {
+        ((ServerPlayerAccess) player).leafs$markMoved();
+    }
+
+    @WrapOperation(method = "tick(Ljava/util/function/BooleanSupplier;Z)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/TicketStorage;purgeStaleTickets(Lnet/minecraft/server/level/ChunkMap;)V"))
+    private void leafs$purgeAsUniversalOwner(TicketStorage storage, ChunkMap chunkMap, Operation<Void> original) {
+        if (!LevelRegions.of(this.level).live()) {
+            original.call(storage, chunkMap);
+        }
+    }
+
+    @Inject(method = "tick(Ljava/util/function/BooleanSupplier;Z)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerChunkCache;runDistanceManagerUpdates()Z", shift = At.Shift.AFTER), require = 0)
+    private void leafs$markPurgeStage(CallbackInfo callbackInfo) {
+        TickingManager.of(this.level.getServer()).markSerial(this.level, TickStages.serialPurge);
+    }
+
+    @WrapOperation(method = "tickChunks()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerChunkCache;tickChunks(Lnet/minecraft/util/profiling/ProfilerFiller;)V"))
+    private void leafs$serialChunkTickRemainder(ServerChunkCache instance, ProfilerFiller profiler, Operation<Void> original) {
+        RegionTickBody body = LevelRegions.of(this.level).body();
+        if (body == null) {
+            original.call(instance, profiler);
+            return;
+        }
+
+        body.tickSerial(this.spawnEnemies);
+        TickingManager.of(this.level.getServer()).markSerial(this.level, TickStages.serialView);
+    }
+
+    @WrapOperation(method = "tickChunks()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerChunkCache;broadcastChangedChunks(Lnet/minecraft/util/profiling/ProfilerFiller;)V"))
+    private void leafs$broadcastAsUniversalOwner(ServerChunkCache instance, ProfilerFiller profiler, Operation<Void> original) {
+        if (!LevelRegions.of(this.level).live()) {
+            original.call(instance, profiler);
+        }
+    }
+
     @Unique
     private ChunkMap leafs$chunkMap() {
-        return ((ServerChunkCache) (Object) this).chunkMap;
+        return leafs$self().chunkMap;
+    }
+
+    @Unique
+    private ServerChunkCache leafs$self() {
+        return (ServerChunkCache) (Object) this;
     }
 }

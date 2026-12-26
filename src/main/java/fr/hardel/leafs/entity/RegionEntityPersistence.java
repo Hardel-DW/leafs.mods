@@ -1,32 +1,26 @@
 package fr.hardel.leafs.entity;
 
-import fr.hardel.leafs.access.EntityManagerAccess;
+import fr.hardel.leafs.access.ServerLevelAccess;
 import fr.hardel.leafs.chunk.LevelChunks;
 import fr.hardel.leafs.chunk.owner.Work;
-import it.unimi.dsi.fastutil.longs.LongSet;
+import fr.hardel.leafs.tick.LevelRegions;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.entity.PersistentEntitySectionManager;
 import net.minecraft.world.level.entity.Visibility;
 
 public final class RegionEntityPersistence {
-    public interface Later {
-        void run(long chunkKey, Runnable task);
-    }
-
     private final ServerLevel level;
-    private final EntityManagerAccess manager;
-    private final Runnable inboxDrain;
-    private final Later later;
+    private final PersistentEntitySectionManager<Entity> manager;
 
-    public RegionEntityPersistence(ServerLevel level, EntityManagerAccess manager, Runnable inboxDrain, Later later) {
+    public RegionEntityPersistence(ServerLevel level) {
         this.level = level;
-        this.manager = manager;
-        this.inboxDrain = inboxDrain;
-        this.later = later;
+        this.manager = level.entityManager;
     }
 
-    public ServerLevel level() {
-        return level;
+    public static RegionEntityPersistence of(ServerLevel level) {
+        return ((ServerLevelAccess) level).leafs$entityPersistence();
     }
 
     public void deliver(ChunkPos pos, Runnable delivery) {
@@ -34,36 +28,31 @@ public final class RegionEntityPersistence {
     }
 
     public void unloadHiddenLater(long chunkKey) {
-        later.run(chunkKey, () -> {
-            LongSet waiting = manager.leafs$chunksToUnload();
-            if (waiting.contains(chunkKey) && !unload(chunkKey)) {
+        LevelChunks.of(level).owners().later(ChunkPos.getX(chunkKey), ChunkPos.getZ(chunkKey), Work.CHUNK, () -> {
+            if (manager.chunksToUnload.contains(chunkKey) && !unload(chunkKey)) {
                 unloadHiddenLater(chunkKey);
                 return;
             }
 
-            waiting.remove(chunkKey);
+            manager.chunksToUnload.remove(chunkKey);
         });
     }
 
     public void saveChunkOnOwner(long chunkKey) {
-        if (manager.leafs$visibility(chunkKey) == Visibility.HIDDEN) {
+        if (manager.chunkVisibility.get(chunkKey) == Visibility.HIDDEN) {
             unload(chunkKey);
             return;
         }
 
-        manager.leafs$storeChunk(chunkKey);
+        manager.storeChunkSections(chunkKey, _ -> {});
     }
 
     public void drainPendingLoadsInline() {
-        boolean hasMore = true;
-        while (hasMore) {
-            hasMore = level.getChunkSource().pollTask();
-        }
-
-        inboxDrain.run();
+        while (level.getChunkSource().pollTask()) {}
+        LevelRegions.of(level).drainInboxes();
     }
 
     private boolean unload(long chunkKey) {
-        return manager.leafs$visibility(chunkKey) != Visibility.HIDDEN || manager.leafs$unloadChunk(chunkKey);
+        return manager.chunkVisibility.get(chunkKey) != Visibility.HIDDEN || manager.processChunkUnload(chunkKey);
     }
 }

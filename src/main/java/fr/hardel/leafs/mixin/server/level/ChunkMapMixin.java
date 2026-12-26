@@ -4,10 +4,11 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import fr.hardel.excess.ConcurrentInt2ObjectMap;
 import fr.hardel.excess.ConcurrentLongSet;
 import fr.hardel.leafs.access.ChunkMapAccess;
 import fr.hardel.leafs.access.ChunkSenderAccess;
-import fr.hardel.leafs.access.DistanceManagerAccess;
+import fr.hardel.leafs.access.LevelChunksBoundAccess;
 import fr.hardel.leafs.chunk.LevelChunks;
 import fr.hardel.leafs.chunk.holder.HolderTable;
 import fr.hardel.leafs.chunk.holder.PendingUnloads;
@@ -97,6 +98,11 @@ public abstract class ChunkMapMixin implements ChunkMapAccess {
     @Final
     private Long2ByteMap chunkTypeCache;
 
+    @Mutable
+    @Shadow
+    @Final
+    private Int2ObjectMap<?> entityMap;
+
     @Shadow
     @Final
     private BlockableEventLoop<Runnable> mainThreadExecutor;
@@ -143,7 +149,13 @@ public abstract class ChunkMapMixin implements ChunkMapAccess {
         this.pendingUnloads = leafs$unloading;
         ChunkMap self = (ChunkMap) (Object) this;
         leafs$chunks = new LevelChunks(self, this.ticketStorage, table, leafs$unloading, this.mainThreadExecutor);
-        ((DistanceManagerAccess) self.getDistanceManager()).leafs$bind(leafs$chunks);
+        ((LevelChunksBoundAccess) self.getDistanceManager()).leafs$bindChunks(leafs$chunks);
+        ((LevelChunksBoundAccess) self.worker).leafs$bindChunks(leafs$chunks);
+    }
+
+    @Inject(method = "<init>", at = @At("TAIL"))
+    private void leafs$swapForConcurrentFacade(CallbackInfo callbackInfo) {
+        this.entityMap = new ConcurrentInt2ObjectMap<>();
     }
 
     @WrapOperation(method = "move", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/ints/Int2ObjectMap;values()Lit/unimi/dsi/fastutil/objects/ObjectCollection;"))

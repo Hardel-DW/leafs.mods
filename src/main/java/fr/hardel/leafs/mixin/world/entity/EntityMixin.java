@@ -3,7 +3,7 @@ package fr.hardel.leafs.mixin.world.entity;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import fr.hardel.leafs.access.EntityTickAccess;
-import fr.hardel.leafs.access.ServerLevelEntityAccess;
+import fr.hardel.leafs.entity.EntityTeleports;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.PortalProcessor;
@@ -34,15 +34,14 @@ public abstract class EntityMixin implements EntityTickAccess {
     @Inject(method = "teleport(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/world/entity/Entity;", at = @At("HEAD"), cancellable = true)
     private void leafs$divertOffOwnerTeleport(TeleportTransition transition, CallbackInfoReturnable<Entity> callbackInfo) {
         Entity self = (Entity) (Object) this;
-        if (self.level() instanceof ServerLevel origin && !self.isRemoved()
-            && ((ServerLevelEntityAccess) origin).leafs$entityTeleports().route(self, transition)) {
+        if (self.level() instanceof ServerLevel origin && !self.isRemoved() && EntityTeleports.of(origin).route(self, transition)) {
             callbackInfo.setReturnValue(transition.newLevel() == origin ? self : null);
         }
     }
 
     @WrapOperation(method = "handlePortal", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/PortalProcessor;getPortalDestination(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/level/portal/TeleportTransition;"))
     private TeleportTransition leafs$portalThroughTheFunnel(PortalProcessor processor, ServerLevel level, Entity entity, Operation<TeleportTransition> original) {
-        ((ServerLevelEntityAccess) level).leafs$entityTeleports().deferPortal(entity, processor);
+        EntityTeleports.of(level).deferPortal(entity, processor);
         return null;
     }
 }

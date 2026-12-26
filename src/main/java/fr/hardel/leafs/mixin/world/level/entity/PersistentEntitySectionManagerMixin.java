@@ -4,12 +4,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import fr.hardel.excess.ConcurrentLong2ObjectMap;
 import fr.hardel.excess.ConcurrentLongSet;
-import fr.hardel.leafs.access.EntityManagerAccess;
 import fr.hardel.leafs.access.LevelBoundAccess;
 import fr.hardel.leafs.entity.RegionEntityPersistence;
 import fr.hardel.leafs.tick.TickingManager;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.entity.ChunkEntities;
 import net.minecraft.world.level.entity.EntityAccess;
@@ -34,7 +34,7 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 @Mixin(PersistentEntitySectionManager.class)
-public abstract class PersistentEntitySectionManagerMixin<T extends EntityAccess> implements EntityManagerAccess {
+public abstract class PersistentEntitySectionManagerMixin<T extends EntityAccess> implements LevelBoundAccess {
 
     @Mutable
     @Shadow
@@ -67,18 +67,15 @@ public abstract class PersistentEntitySectionManagerMixin<T extends EntityAccess
     @Shadow
     public abstract void addLegacyChunkEntities(Stream<T> entities);
 
-    @Shadow
-    private boolean processChunkUnload(long chunkKey) {
-        throw new IllegalStateException("Shadowed method body");
-    }
-
-    @Shadow
-    private boolean storeChunkSections(long chunkKey, Consumer<T> savedEntityVisitor) {
-        throw new IllegalStateException("Shadowed method body");
-    }
-
     @Unique
-    private RegionEntityPersistence leafs$persistence;
+    private ServerLevel leafs$level;
+
+    @Override
+    public void leafs$bindLevel(ServerLevel level) {
+        leafs$level = level;
+        ((LevelBoundAccess) this.sectionStorage).leafs$bindLevel(level);
+        ((LevelBoundAccess) this.visibleEntityStorage).leafs$bindLevel(level);
+    }
 
     @Inject(method = "<init>", at = @At("TAIL"))
     private void leafs$swapForConcurrentFacades(CallbackInfo callbackInfo) {
@@ -95,7 +92,7 @@ public abstract class PersistentEntitySectionManagerMixin<T extends EntityAccess
 
     @WrapOperation(method = "requestChunkLoad", at = @At(value = "INVOKE", target = "Ljava/util/concurrent/CompletableFuture;thenAccept(Ljava/util/function/Consumer;)Ljava/util/concurrent/CompletableFuture;"))
     private CompletableFuture<Void> leafs$deliverOnTheOwner(CompletableFuture<ChunkEntities<T>> future, Consumer<? super ChunkEntities<T>> inboxAdd, Operation<CompletableFuture<Void>> original) {
-        Consumer<ChunkEntities<T>> delivery = chunk -> leafs$persistence.deliver(chunk.getPos(), () -> {
+        Consumer<ChunkEntities<T>> delivery = chunk -> RegionEntityPersistence.of(leafs$level).deliver(chunk.getPos(), () -> {
             addLegacyChunkEntities(chunk.getEntities());
             chunkLoadStatuses.put(chunk.getPos().pack(), PersistentEntitySectionManager.ChunkLoadStatus.LOADED);
         });
@@ -105,52 +102,25 @@ public abstract class PersistentEntitySectionManagerMixin<T extends EntityAccess
 
     @Inject(method = "updateChunkStatus(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/entity/Visibility;)V", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/longs/LongSet;add(J)Z", shift = At.Shift.AFTER))
     private void leafs$handTheUnloadToTheOwner(ChunkPos pos, Visibility chunkStatus, CallbackInfo callbackInfo) {
-        leafs$persistence.unloadHiddenLater(pos.pack());
+        RegionEntityPersistence.of(leafs$level).unloadHiddenLater(pos.pack());
     }
 
     @Inject(method = "processUnloads", at = @At("HEAD"), cancellable = true)
     private void leafs$unloadsOnTheOwner(CallbackInfo callbackInfo) {
-        if (!TickingManager.of(leafs$persistence.level().getServer()).halted()) {
+        if (!TickingManager.of(leafs$level.getServer()).halted()) {
             callbackInfo.cancel();
         }
     }
 
     @Inject(method = "autoSave", at = @At("HEAD"), cancellable = true)
     private void leafs$autosaveOnTheOwner(CallbackInfo callbackInfo) {
-        if (!leafs$persistence.level().getServer().getPlayerList().getPlayers().isEmpty()) {
+        if (!leafs$level.getServer().getPlayerList().getPlayers().isEmpty()) {
             callbackInfo.cancel();
         }
     }
 
     @WrapOperation(method = "saveAll", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/entity/PersistentEntitySectionManager;processPendingLoads()V"))
     private void leafs$drainDeliveriesWhileSavingAll(PersistentEntitySectionManager<?> manager, Operation<Void> original) {
-        leafs$persistence.drainPendingLoadsInline();
-    }
-
-    @Override
-    public void leafs$bindPersistence(RegionEntityPersistence persistence) {
-        this.leafs$persistence = persistence;
-        ((LevelBoundAccess) this.sectionStorage).leafs$bindLevel(persistence.level());
-        ((LevelBoundAccess) this.visibleEntityStorage).leafs$bindLevel(persistence.level());
-    }
-
-    @Override
-    public Visibility leafs$visibility(long chunkKey) {
-        return chunkVisibility.get(chunkKey);
-    }
-
-    @Override
-    public boolean leafs$unloadChunk(long chunkKey) {
-        return processChunkUnload(chunkKey);
-    }
-
-    @Override
-    public boolean leafs$storeChunk(long chunkKey) {
-        return storeChunkSections(chunkKey, entity -> { });
-    }
-
-    @Override
-    public LongSet leafs$chunksToUnload() {
-        return chunksToUnload;
+        RegionEntityPersistence.of(leafs$level).drainPendingLoadsInline();
     }
 }

@@ -4,8 +4,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import fr.hardel.leafs.access.SavedEpochAccess;
-import fr.hardel.leafs.access.ServerLevelEntityAccess;
 import fr.hardel.leafs.access.ServerPlayerAccess;
+import fr.hardel.leafs.entity.EntityTeleports;
 import fr.hardel.leafs.tick.TickingManager;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -73,7 +73,7 @@ public abstract class ServerPlayerMixin implements ServerPlayerAccess, SavedEpoc
     @Inject(method = "teleport(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/server/level/ServerPlayer;", at = @At("HEAD"), cancellable = true)
     private void leafs$deferOffOwnerPlayerMove(TeleportTransition transition, CallbackInfoReturnable<ServerPlayer> callbackInfo) {
         ServerPlayer self = (ServerPlayer) (Object) this;
-        if (!self.isRemoved() && ((ServerLevelEntityAccess) self.level()).leafs$entityTeleports().route(self, transition)) {
+        if (!self.isRemoved() && EntityTeleports.of(self.level()).route(self, transition)) {
             callbackInfo.setReturnValue(self);
         }
     }

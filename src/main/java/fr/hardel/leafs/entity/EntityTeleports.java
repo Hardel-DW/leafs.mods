@@ -1,5 +1,6 @@
 package fr.hardel.leafs.entity;
 
+import fr.hardel.leafs.access.ServerLevelAccess;
 import fr.hardel.leafs.chunk.LevelChunks;
 import fr.hardel.leafs.chunk.owner.DeferredWork;
 import fr.hardel.leafs.tick.RegionBorrow;
@@ -16,6 +17,10 @@ public final class EntityTeleports {
 
     public EntityTeleports(ServerLevel level) {
         this.level = level;
+    }
+
+    public static EntityTeleports of(ServerLevel level) {
+        return ((ServerLevelAccess) level).leafs$entityTeleports();
     }
 
     public boolean route(Entity entity, TeleportTransition transition) {
