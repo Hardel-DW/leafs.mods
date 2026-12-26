@@ -8,8 +8,7 @@ final class Reads {
         "lower", "firstEntry", "lastEntry", "floorEntry", "ceilingEntry", "higherEntry", "lowerEntry", "indexOf", "lastIndexOf", "equals", "hashCode", "toString", "comparator",
         "toArray", "getLong", "getInt", "getShort", "getByte", "getChar", "getFloat", "getDouble", "getBoolean");
 
-    private Reads() {
-    }
+    private Reads() {}
 
     static boolean only(String method) {
         return NAMES.contains(method);

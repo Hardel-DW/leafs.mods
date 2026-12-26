@@ -10,9 +10,7 @@ import java.util.stream.Collectors;
 final class SharedFields {
     private static final Set<String> SHARED_BASES = Set.of("net/minecraft/world/level/block/Block", "net/minecraft/world/item/Item", "net/minecraft/world/level/saveddata/SavedData");
     private static final String OBJECT = "java/lang/Object";
-
-    private SharedFields() {
-    }
+    private SharedFields() {}
 
     static Set<String> of(ClassNode node, Supers supers) {
         boolean sharedInstance = sharedObject(node, supers);

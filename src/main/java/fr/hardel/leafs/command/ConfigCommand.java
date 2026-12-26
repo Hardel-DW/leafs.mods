@@ -3,8 +3,8 @@ package fr.hardel.leafs.command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import fr.hardel.leafs.LeafsConfig;
 import fr.hardel.leafs.LeafsConfig.Setting;
+import fr.hardel.leafs.LeafsConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -17,9 +17,7 @@ import net.minecraft.network.chat.Component;
 import java.util.Arrays;
 
 public final class ConfigCommand {
-
-    private ConfigCommand() {
-    }
+    private ConfigCommand() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> tree() {
         return Commands.literal("config")

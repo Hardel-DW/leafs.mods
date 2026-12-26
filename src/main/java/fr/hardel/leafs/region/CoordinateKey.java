@@ -1,9 +1,7 @@
 package fr.hardel.leafs.region;
 
 public final class CoordinateKey {
-
-    private CoordinateKey() {
-    }
+    private CoordinateKey() {}
 
     public static long pack(int sectionX, int sectionZ) {
         return ((long) sectionZ << 32) | (sectionX & 0xFFFFFFFFL);

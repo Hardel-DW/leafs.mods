@@ -6,9 +6,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 
 public final class LeafsCommand {
-
-    private LeafsCommand() {
-    }
+    private LeafsCommand() {}
 
     public static LiteralArgumentBuilder<CommandSourceStack> node() {
         return Commands.literal("leafs").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))

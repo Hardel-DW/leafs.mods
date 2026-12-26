@@ -9,7 +9,6 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import java.util.concurrent.Executor;
 
 public final class PacketRouting {
-
     private PacketRouting() {}
 
     public static boolean routeToPlayer(PacketProcessor.ListenerAndPacket<?> entry) {

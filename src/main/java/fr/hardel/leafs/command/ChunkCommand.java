@@ -21,9 +21,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import java.util.List;
 
 public final class ChunkCommand {
-
-    private ChunkCommand() {
-    }
+    private ChunkCommand() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> tree() {
         return Commands.literal("chunk")

@@ -30,8 +30,7 @@ public final class RegionBorrow {
     private final Map<LevelRegions, Long2ObjectOpenHashMap<ChunkClaim>> heldChunks = new LinkedHashMap<>();
     private final List<Runnable> releases = new ArrayList<>();
 
-    private RegionBorrow() {
-    }
+    private RegionBorrow() {}
 
     public static RegionBorrow enter() {
         RegionBorrow borrow = new RegionBorrow();

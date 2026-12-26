@@ -8,8 +8,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 public final class RegionInbox {
-    public record Posted(int chunkX, int chunkZ, Work work, Runnable task) {
-    }
+    public record Posted(int chunkX, int chunkZ, Work work, Runnable task) {}
 
     private final ArrayDeque<Posted> chunkWork = new ArrayDeque<>();
     private final ArrayDeque<Posted> gameWork = new ArrayDeque<>();

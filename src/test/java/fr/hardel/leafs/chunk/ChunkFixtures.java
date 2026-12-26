@@ -51,8 +51,7 @@ public final class ChunkFixtures {
         }
     }
 
-    private ChunkFixtures() {
-    }
+    private ChunkFixtures() {}
 
     public static ChunkPool pool(int threads) {
         return new ChunkPool(threads, ChunkPool.PRIORITIES, (_, _) -> { });

@@ -18,8 +18,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 public final class ChunkWait {
-    private ChunkWait() {
-    }
+    private ChunkWait() {}
 
     public static ChunkAccess chunk(ServerLevel level, int chunkX, int chunkZ, ChunkStatus status) {
         WorldTickContext tick = WorldTickContext.current();

@@ -24,9 +24,7 @@ import java.util.Comparator;
 import java.util.List;
 
 public final class RegionsCommand {
-
-    private RegionsCommand() {
-    }
+    private RegionsCommand() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> tree() {
         return Commands.literal("regions")

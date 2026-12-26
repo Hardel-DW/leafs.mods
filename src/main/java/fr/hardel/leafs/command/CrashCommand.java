@@ -15,7 +15,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 
 public final class CrashCommand {
-
     private CrashCommand() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> tree() {

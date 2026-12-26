@@ -25,7 +25,6 @@ import java.util.Set;
 final class Births {
     private static final String SHARED = "fr/hardel/transform/Shared";
     private static final String WRAP_DESCRIPTOR = "(Ljava/lang/Object;)Ljava/lang/Object;";
-
     private final MethodNode method;
     private final Frame<SourceValue>[] frames;
 
@@ -87,8 +86,7 @@ final class Births {
                 case Opcodes.NEW -> births.add((TypeInsnNode) source);
                 case Opcodes.DUP, Opcodes.CHECKCAST, Opcodes.ASTORE -> trace(top(source), births, visited);
                 case Opcodes.ALOAD -> trace(frameAt(source).getLocal(((VarInsnNode) source).var), births, visited);
-                default -> {
-                }
+                default -> {}
             }
         }
     }

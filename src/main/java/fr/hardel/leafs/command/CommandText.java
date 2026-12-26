@@ -7,9 +7,7 @@ import net.minecraft.network.chat.Component;
 import java.util.Locale;
 
 final class CommandText {
-
-    private CommandText() {
-    }
+    private CommandText() {}
 
     static Component rate(StageTimings.Snapshot snapshot) {
         return Component.empty().append(tps(snapshot.tps()))

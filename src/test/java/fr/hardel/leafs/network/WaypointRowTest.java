@@ -2,8 +2,8 @@ package fr.hardel.leafs.network;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.waypoints.Waypoint;
-import net.minecraft.world.waypoints.WaypointTransmitter;
 import net.minecraft.world.waypoints.WaypointTransmitter.Connection;
+import net.minecraft.world.waypoints.WaypointTransmitter;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

@@ -26,16 +26,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.ToIntFunction;
 
-public record LeafsConfig(
-    int regionThreads,
-    int chunkThreads,
-    int sectionSize,
-    int regionMergeDistance,
-    int regionBufferDistance,
-    boolean sharedCollections,
-    Debug debug,
-    Gameplay gameplay
-) {
+public record LeafsConfig(int regionThreads, int chunkThreads, int sectionSize, int regionMergeDistance, int regionBufferDistance, boolean sharedCollections, Debug debug, Gameplay gameplay) {
     public static final int ALL_CORES = -1;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static Path file;

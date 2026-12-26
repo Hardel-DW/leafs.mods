@@ -16,8 +16,7 @@ import java.util.Locale;
 public final class RamCommand {
     private static final double BYTES_PER_GIGABYTE = 1e9;
 
-    private RamCommand() {
-    }
+    private RamCommand() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> tree() {
         return Commands.literal("ram").executes(context -> report(context.getSource()));

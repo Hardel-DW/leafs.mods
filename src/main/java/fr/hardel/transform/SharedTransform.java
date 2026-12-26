@@ -7,12 +7,10 @@ import java.util.List;
 import java.util.Set;
 
 public final class SharedTransform {
+    private SharedTransform() {}
     private static final int CONSTANT_CLASS = 7;
     private static final List<String> PLATFORM = List.of("java/", "javax/", "jdk/", "sun/", "com/sun/", "net/minecraft/", "com/mojang/", "net/fabricmc/",
         "org/spongepowered/", "com/llamalad7/", "org/objectweb/", "fr/hardel/", "it/unimi/dsi/fastutil/", "com/google/");
-
-    private SharedTransform() {
-    }
 
     public static void load() {
         List.of(SharedFields.class, Births.class, Supers.class, CollectionTypes.class);

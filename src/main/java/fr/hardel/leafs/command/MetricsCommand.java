@@ -16,9 +16,7 @@ import net.minecraft.network.chat.MutableComponent;
 import java.util.Locale;
 
 public final class MetricsCommand {
-
-    private MetricsCommand() {
-    }
+    private MetricsCommand() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> tree() {
         return Commands.literal("metrics").executes(context -> report(context.getSource()));

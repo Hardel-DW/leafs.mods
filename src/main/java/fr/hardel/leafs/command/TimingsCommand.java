@@ -25,8 +25,7 @@ import java.util.Locale;
 public final class TimingsCommand {
     private static final int AVERAGE_WINDOW_TICKS = 100;
 
-    private TimingsCommand() {
-    }
+    private TimingsCommand() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> tree() {
         return Commands.literal("timings")

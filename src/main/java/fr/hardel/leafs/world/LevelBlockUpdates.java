@@ -1,9 +1,9 @@
 package fr.hardel.leafs.world;
 
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import fr.hardel.leafs.tick.LevelRegions;
 import fr.hardel.leafs.tick.RegionWorldData;
 import fr.hardel.leafs.tick.WorldTickContext;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
@@ -17,9 +17,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.List;
 
 public final class LevelBlockUpdates {
-
-    private LevelBlockUpdates() {
-    }
+    private LevelBlockUpdates() {}
 
     public static void onBlockUpdated(ServerLevel level, BlockPos pos, BlockState old, BlockState current) {
         level.getChunkSource().blockChanged(pos);

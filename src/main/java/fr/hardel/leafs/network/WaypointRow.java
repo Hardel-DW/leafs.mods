@@ -1,7 +1,7 @@
 package fr.hardel.leafs.network;
 
-import net.minecraft.world.waypoints.WaypointTransmitter;
 import net.minecraft.world.waypoints.WaypointTransmitter.Connection;
+import net.minecraft.world.waypoints.WaypointTransmitter;
 
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;

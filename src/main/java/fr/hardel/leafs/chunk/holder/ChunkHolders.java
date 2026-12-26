@@ -80,8 +80,7 @@ public final class ChunkHolders {
         return new Publication();
     }
 
-    public record Demand(CompletableFuture<ChunkResult<ChunkAccess>> delivery, Runnable release, BooleanSupplier help) {
-    }
+    public record Demand(CompletableFuture<ChunkResult<ChunkAccess>> delivery, Runnable release, BooleanSupplier help) {}
 
     public Demand require(int chunkX, int chunkZ, ChunkStatus status) {
         long key = ChunkPos.pack(chunkX, chunkZ);

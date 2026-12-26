@@ -8,7 +8,6 @@ import java.util.function.Supplier;
 
 final class LockedView implements InvocationHandler {
     private static final Set<String> WALKS = Set.of("iterator", "listIterator", "spliterator", "stream", "parallelStream");
-
     private final Object lock;
     private final Supplier<Object> copies;
     private final Method origin;

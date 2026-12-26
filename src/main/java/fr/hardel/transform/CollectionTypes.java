@@ -5,9 +5,7 @@ import java.util.List;
 final class CollectionTypes {
     private static final List<String> SUFFIXES = List.of("Map", "Set", "List", "Queue", "Deque");
     private static final String JAVA_UTIL = "java/util/";
-
-    private CollectionTypes() {
-    }
+    private CollectionTypes() {}
 
     static boolean isCollection(String type) {
         boolean library = (type.startsWith(JAVA_UTIL) && type.indexOf('/', JAVA_UTIL.length()) < 0) || type.startsWith("it/unimi/dsi/fastutil/");

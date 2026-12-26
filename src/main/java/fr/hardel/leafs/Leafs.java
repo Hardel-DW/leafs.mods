@@ -19,8 +19,7 @@ public final class Leafs implements ModInitializer {
         FabricLoader loader = FabricLoader.getInstance();
         LeafsConfig.register(loader.getConfigDir(), loader.getGameDir());
         LeafsConfig config = LeafsConfig.get();
-        LOGGER.info("Leafs initialised - {} region workers, {} chunk workers, {}x{}-chunk sections", config.effectiveRegionThreads(), config.effectiveChunkThreads(),
-            config.sectionSize(), config.sectionSize());
+        LOGGER.info("Leafs initialised - {} region workers, {} chunk workers, {}x{}-chunk sections", config.effectiveRegionThreads(), config.effectiveChunkThreads(), config.sectionSize(), config.sectionSize());
         Registry.register(BuiltInRegistries.TICKET_TYPE, LeafsTicketTypes.DEMAND, LeafsTicketTypes.demand);
         CommandRegistrationCallback.EVENT.register((dispatcher, _, _) -> dispatcher.register(LeafsCommand.node()));
     }

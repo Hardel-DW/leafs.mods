@@ -30,7 +30,6 @@ final class FacadeWriter implements Opcodes {
     private static final String SHARED = Type.getInternalName(Shared.class);
     private static final String WRAP_DESCRIPTOR = "(Ljava/lang/Object;)Ljava/lang/Object;";
     private static final Set<String> NESTING = Set.of("computeIfAbsent", "compute", "computeIfPresent", "merge");
-
     private final Class<?> type;
     private final String superName;
     private final String copyDescriptor;
@@ -339,7 +338,7 @@ final class FacadeWriter implements Opcodes {
             case Type.DOUBLE -> "java/lang/Double";
             default -> null;
         };
-        
+
         if (boxed != null) {
             code.visitMethodInsn(INVOKESTATIC, boxed, "valueOf", "(%s)L%s;".formatted(type.getDescriptor(), boxed), false);
         }

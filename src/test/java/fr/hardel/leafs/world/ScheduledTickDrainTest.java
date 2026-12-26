@@ -21,8 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ExtendWith(MinecraftBootstrap.class)
 class ScheduledTickDrainTest {
 
-    private record Chunk(long key, LevelChunkTicks<Block> ticks) {
-    }
+    private record Chunk(long key, LevelChunkTicks<Block> ticks) {}
 
     private static final BlockPos WEST = new BlockPos(3, 64, 3);
     private static final BlockPos EAST = new BlockPos(19, 64, 3);

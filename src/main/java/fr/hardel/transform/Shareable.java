@@ -11,9 +11,7 @@ import java.util.Map;
 import java.util.Vector;
 
 final class Shareable {
-
-    private Shareable() {
-    }
+    private Shareable() {}
 
     static @Nullable Constructor<?> copyConstructor(Class<?> type) {
         if (!shareable(type)) {
@@ -28,8 +26,7 @@ final class Shareable {
 
     private static boolean shareable(Class<?> type) {
         int modifiers = type.getModifiers();
-        return Modifier.isPublic(modifiers) && !Modifier.isFinal(modifiers) && !Modifier.isAbstract(modifiers) && type.getEnclosingClass() == null
-            && library(type.getPackageName()) && collection(type) && !alreadySafe(type);
+        return Modifier.isPublic(modifiers) && !Modifier.isFinal(modifiers) && !Modifier.isAbstract(modifiers) && type.getEnclosingClass() == null && library(type.getPackageName()) && collection(type) && !alreadySafe(type);
     }
 
     private static boolean library(String packageName) {

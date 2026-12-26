@@ -21,8 +21,7 @@ import java.util.concurrent.TimeUnit;
 public final class LagCommand {
     private static final Queue<LagSource> sources = new ConcurrentLinkedQueue<>();
 
-    private LagCommand() {
-    }
+    private LagCommand() {}
 
     static LiteralArgumentBuilder<CommandSourceStack> tree() {
         return Commands.literal("lag")

@@ -73,6 +73,5 @@ public final class GameThreadTest {
         return "server %s, packets %s, %s".formatted(server.isSameThread(), server.packetProcessor().isSameThread(), name);
     }
 
-    private record Load(String identity, boolean newlyGenerated) {
-    }
+    private record Load(String identity, boolean newlyGenerated) {}
 }

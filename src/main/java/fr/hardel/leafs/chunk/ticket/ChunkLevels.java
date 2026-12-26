@@ -23,7 +23,6 @@ import java.util.function.Supplier;
 
 public final class ChunkLevels {
     private static final int STRIPES = 256;
-
     private final int none;
     private final TickEpochs epochs;
     private final ConcurrentLong2ObjectMap<Section> sections = new ConcurrentLong2ObjectMap<>();
@@ -238,7 +237,7 @@ public final class ChunkLevels {
         }
 
         private boolean run(LevelListener listener, Runnable pass) {
-            for (ObjectIterator<Long2ByteMap.Entry> iterator = changes.long2ByteEntrySet().iterator(); iterator.hasNext(); ) {
+            for (ObjectIterator<Long2ByteMap.Entry> iterator = changes.long2ByteEntrySet().iterator(); iterator.hasNext();) {
                 Long2ByteMap.Entry entry = iterator.next();
                 int chunkX = ChunkPos.getX(entry.getLongKey());
                 int chunkZ = ChunkPos.getZ(entry.getLongKey());
@@ -371,7 +370,7 @@ public final class ChunkLevels {
 
         private boolean publish(LevelListener listener, Runnable pass) {
             boolean changed = false;
-            for (ObjectIterator<Long2ByteMap.Entry> iterator = overlay.long2ByteEntrySet().fastIterator(); iterator.hasNext(); ) {
+            for (ObjectIterator<Long2ByteMap.Entry> iterator = overlay.long2ByteEntrySet().fastIterator(); iterator.hasNext();) {
                 Long2ByteMap.Entry entry = iterator.next();
                 long key = entry.getLongKey();
                 int old = olds.get(key);

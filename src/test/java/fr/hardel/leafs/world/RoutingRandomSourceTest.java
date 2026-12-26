@@ -5,8 +5,8 @@ import fr.hardel.leafs.tick.RegionWorldData;
 import fr.hardel.leafs.tick.TickState;
 import fr.hardel.leafs.tick.WorldTickContext;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.pathfinder.PathTypeCache;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
+import net.minecraft.world.level.pathfinder.PathTypeCache;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

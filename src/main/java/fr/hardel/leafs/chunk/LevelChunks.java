@@ -21,15 +21,15 @@ import fr.hardel.leafs.tick.RegionBorrow;
 import fr.hardel.leafs.tick.TickingManager;
 import fr.hardel.leafs.tick.metrics.MinuteCounter;
 import net.minecraft.server.level.ChunkMap;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.TicketStorage;
+import net.minecraft.world.level.chunk.ChunkAccess;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
-import java.util.function.Supplier;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
 public final class LevelChunks {
     private static final AtomicInteger IDS = new AtomicInteger();

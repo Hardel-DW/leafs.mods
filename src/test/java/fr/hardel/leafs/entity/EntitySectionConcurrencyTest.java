@@ -14,8 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class EntitySectionConcurrencyTest {
     private static final int WRITES = 20_000;
 
-    private record Mob(int id) {
-    }
+    private record Mob(int id) {}
 
     @Test
     void readersWalkWhileTheOwnerAddsAndRemoves() throws InterruptedException {

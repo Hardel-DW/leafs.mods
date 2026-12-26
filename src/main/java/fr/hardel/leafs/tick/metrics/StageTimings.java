@@ -157,6 +157,5 @@ public final class StageTimings {
         return sorted[rank] / NANOS_PER_MILLI;
     }
 
-    public record Snapshot(double tps, double msptAverage, double mspt50, double mspt95, double mspt99, double msptMax) {
-    }
+    public record Snapshot(double tps, double msptAverage, double mspt50, double mspt95, double mspt99, double msptMax) {}
 }

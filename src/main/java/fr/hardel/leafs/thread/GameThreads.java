@@ -6,8 +6,7 @@ public final class GameThreads {
     private static volatile Thread server;
     private static volatile IntSupplier serverTicks = () -> 0;
 
-    private GameThreads() {
-    }
+    private GameThreads() {}
 
     public static void bindServer(IntSupplier tickCount) {
         serverTicks = tickCount;

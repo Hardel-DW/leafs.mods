@@ -1,19 +1,19 @@
 package fr.hardel.leafs.mixin.world.level.entity;
 
-import net.minecraft.world.level.entity.EntityLookup;
-import net.minecraft.world.level.ChunkPos;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import fr.hardel.excess.ConcurrentLong2ObjectMap;
 import fr.hardel.excess.ConcurrentLongSet;
 import fr.hardel.leafs.access.EntityManagerAccess;
 import fr.hardel.leafs.access.LevelBoundAccess;
 import fr.hardel.leafs.entity.RegionEntityPersistence;
 import fr.hardel.leafs.tick.TickingManager;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.entity.ChunkEntities;
 import net.minecraft.world.level.entity.EntityAccess;
+import net.minecraft.world.level.entity.EntityLookup;
 import net.minecraft.world.level.entity.EntitySectionStorage;
 import net.minecraft.world.level.entity.PersistentEntitySectionManager;
 import net.minecraft.world.level.entity.Visibility;

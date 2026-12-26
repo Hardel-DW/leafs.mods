@@ -12,9 +12,7 @@ import net.minecraft.world.level.ChunkPos;
 import java.util.function.BooleanSupplier;
 
 public final class CommandEngine {
-
-    private CommandEngine() {
-    }
+    private CommandEngine() {}
 
     public static boolean divert(MinecraftServer server, Runnable execution) {
         if (GameThreads.isServer()) {

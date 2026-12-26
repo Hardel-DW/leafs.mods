@@ -1,7 +1,5 @@
 package fr.hardel.leafs.mixin.world;
 
-import java.util.concurrent.ConcurrentHashMap;
-import org.spongepowered.asm.mixin.Mutable;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import fr.hardel.leafs.access.LevelBoundAccess;
@@ -10,7 +8,6 @@ import fr.hardel.leafs.tick.LevelRegions;
 import fr.hardel.leafs.tick.RegionTickBody;
 import fr.hardel.leafs.tick.TickingManager;
 import fr.hardel.leafs.tick.metrics.TickStages;
-
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerChunkCache;
@@ -20,12 +17,14 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.TicketStorage;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Mixin(ServerChunkCache.class)
 public abstract class ServerChunkCacheMixin {

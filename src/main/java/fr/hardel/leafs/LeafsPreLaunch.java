@@ -42,11 +42,7 @@ public final class LeafsPreLaunch implements PreLaunchEntrypoint {
 
     private static boolean readSharedCollections(Path file) {
         try {
-            return JsonParser.parseString(Files.readString(file)) instanceof JsonObject config
-                && config.get(SHARED_COLLECTIONS_KEY) instanceof JsonPrimitive value
-                && value.isBoolean()
-                && value.getAsBoolean();
-
+            return JsonParser.parseString(Files.readString(file)) instanceof JsonObject config && config.get(SHARED_COLLECTIONS_KEY) instanceof JsonPrimitive value && value.isBoolean() && value.getAsBoolean();
         } catch (JsonParseException exception) {
             return false;
         } catch (IOException exception) {

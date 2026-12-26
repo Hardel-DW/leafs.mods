@@ -6,9 +6,7 @@ import java.util.Map;
 
 final class Reflection {
     private static final Method PUT = mapPut();
-
-    private Reflection() {
-    }
+    private Reflection() {}
 
     static Object invoke(Method method, Object target, Object[] arguments) {
         try {

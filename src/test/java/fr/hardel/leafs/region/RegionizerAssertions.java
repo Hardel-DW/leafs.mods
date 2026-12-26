@@ -6,9 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public final class RegionizerAssertions {
-
-    private RegionizerAssertions() {
-    }
+    private RegionizerAssertions() {}
 
     private static boolean hasPendingLinks(Region<?> region) {
         return !region.mergeIntoLater.isEmpty() || !region.expectingMergeFrom.isEmpty();

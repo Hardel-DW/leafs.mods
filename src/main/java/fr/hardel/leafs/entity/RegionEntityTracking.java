@@ -14,8 +14,7 @@ import java.util.List;
 import java.util.Objects;
 
 public final class RegionEntityTracking {
-    private RegionEntityTracking() {
-    }
+    private RegionEntityTracking() {}
 
     public static void pair(ServerLevel level, RegionChunks chunks, RegionEntities entities) {
         ChunkMap chunkMap = level.getChunkSource().chunkMap;

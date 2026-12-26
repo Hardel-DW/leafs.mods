@@ -4,8 +4,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.waypoints.ServerWaypointManager;
 import net.minecraft.world.level.gamerules.GameRules;
-import net.minecraft.world.waypoints.WaypointTransmitter;
 import net.minecraft.world.waypoints.WaypointTransmitter.Connection;
+import net.minecraft.world.waypoints.WaypointTransmitter;
 import org.jspecify.annotations.NonNull;
 
 import java.util.Optional;

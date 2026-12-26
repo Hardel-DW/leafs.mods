@@ -22,8 +22,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.storage.LevelData;
 
 public final class RegionNetworkTick {
-    private RegionNetworkTick() {
-    }
+    private RegionNetworkTick() {}
 
     public static void drainOnRegion(ServerPlayer player, ServerLevel level) {
         ServerGamePacketListenerImpl listener = player.connection;

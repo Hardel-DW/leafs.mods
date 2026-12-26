@@ -1,7 +1,7 @@
 package fr.hardel.leafs.mixin.world.entity;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import fr.hardel.excess.ConcurrentInt2ObjectMap;
 import fr.hardel.leafs.thread.SharedStateMonitor;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
