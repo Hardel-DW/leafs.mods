@@ -58,7 +58,6 @@ public final class ChunkWait {
         } finally {
             keep.accept(demand.release());
             long waited = System.nanoTime() - report.startedNanos();
-            ticking.metrics().chunkWaited(waited);
             if (waited >= slowNanos) {
                 Leafs.LOGGER.warn("Waited {} ms for a chunk, asked by {}, found {}", waited / 1_000_000L, asker(), found);
             }

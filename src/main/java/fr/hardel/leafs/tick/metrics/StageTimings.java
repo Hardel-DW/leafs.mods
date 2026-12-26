@@ -121,23 +121,16 @@ public final class StageTimings {
 
     public Snapshot sample(long nowNanos) {
         long cutoff = nowNanos - WINDOW_NANOS;
-        long[] window = new long[CAPACITY];
         int ticks = 0;
         long total = 0;
         for (int index = 0; index < CAPACITY; index++) {
             if (endNanos[index] >= cutoff && durationNanos[index] > 0) {
-                window[ticks++] = durationNanos[index];
+                ticks++;
                 total += durationNanos[index];
             }
         }
 
-        double tps = tps(nowNanos, ticks);
-        if (ticks == 0) {
-            return new Snapshot(tps, 0, 0, 0, 0, 0);
-        }
-
-        Arrays.sort(window, 0, ticks);
-        return new Snapshot(tps, total / (double) ticks / NANOS_PER_MILLI, percentile(window, ticks, 0.50), percentile(window, ticks, 0.95), percentile(window, ticks, 0.99), window[ticks - 1] / NANOS_PER_MILLI);
+        return new Snapshot(tps(nowNanos, ticks), ticks == 0 ? 0 : total / (double) ticks / NANOS_PER_MILLI);
     }
 
     private double tps(long nowNanos, int ticks) {
@@ -151,11 +144,5 @@ public final class StageTimings {
         return Math.min(ticks * NANOS_PER_SECOND / Math.max(span, period), target);
     }
 
-    private static double percentile(long[] sorted, int count, double fraction) {
-        int rank = Math.clamp((long) Math.ceil(fraction * count) - 1, 0, count - 1);
-
-        return sorted[rank] / NANOS_PER_MILLI;
-    }
-
-    public record Snapshot(double tps, double msptAverage, double mspt50, double mspt95, double mspt99, double msptMax) {}
+    public record Snapshot(double tps, double msptAverage) {}
 }

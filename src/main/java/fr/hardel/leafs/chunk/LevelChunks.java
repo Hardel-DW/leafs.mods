@@ -18,7 +18,6 @@ import fr.hardel.leafs.chunk.ticket.TicketTimeoutIndex;
 import fr.hardel.leafs.tick.LevelRegions;
 import fr.hardel.leafs.tick.RegionBorrow;
 import fr.hardel.leafs.tick.TickingManager;
-import fr.hardel.leafs.tick.metrics.MinuteCounter;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -41,7 +40,6 @@ public final class LevelChunks {
     private final ChunkOwners owners;
     private final ChunkHolders holders;
     private final GenerationSteps steps;
-    private final MinuteCounter chunksFull;
     private final UnownedSweep sweep;
     private final ChunkWrites writes;
     private final LevelRegions regions;
@@ -59,7 +57,6 @@ public final class LevelChunks {
         this.placement = new ChunkPlacement(pool, IDS.getAndIncrement(), this::urgency);
         this.owners = new ChunkOwners(pool, placement, regions, level.getServer().getRunningThread(), serial, taker, ticking.globalScheduler());
         this.steps = new GenerationSteps(pool, placement);
-        this.chunksFull = ticking.metrics().chunksFull();
         this.view = new PlayerView(tickets, graphs, chunkKey -> ChunkLookup.fullChunkOrNull(table.get(chunkKey)) != null, pool.threads() * VIEW_LOADS_PER_WORKER);
         this.holders = new ChunkHolders(chunkMap, graphs.loading(), table, unloading, owners, placement, tickets, steps, ticking.metrics(), regions);
         this.sweep = new UnownedSweep(level, regions, owners, pool, timeouts, table);
@@ -136,7 +133,6 @@ public final class LevelChunks {
             ChunkAccess chunk = build.get();
             return () -> {
                 full.complete(chunk);
-                chunksFull.increment();
                 regions.chunkChanged(chunk.getPos().x(), chunk.getPos().z());
                 view.arrived(chunk.getPos().pack());
             };
