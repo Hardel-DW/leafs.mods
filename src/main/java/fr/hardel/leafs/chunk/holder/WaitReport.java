@@ -1,8 +1,6 @@
 package fr.hardel.leafs.chunk.holder;
 
 import fr.hardel.leafs.chunk.LevelChunks;
-import fr.hardel.leafs.chunk.owner.ChunkClaim;
-import fr.hardel.leafs.chunk.owner.ChunkOwners;
 import fr.hardel.leafs.chunk.owner.RegionInbox;
 import fr.hardel.leafs.chunk.pool.ChunkPlacement;
 import fr.hardel.leafs.region.Region;
@@ -13,7 +11,6 @@ import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,11 +50,6 @@ public record WaitReport(ServerLevel level, int chunkX, int chunkZ, ChunkStatus 
         }
 
         return "%d tasks queued within %d, %d on the chunk itself".formatted(around, radius, placement.queuedAt(chunkX, chunkZ));
-    }
-
-    public static @Nullable String taken(ChunkOwners owners, int chunkX, int chunkZ) {
-        ChunkClaim claim = owners.claimAt(chunkX, chunkZ);
-        return claim == null ? null : "taken by thread '%s' with %d queued".formatted(claim.holder().getName(), claim.mail().size());
     }
 
     static String task(ChunkGenerationTask task) {
