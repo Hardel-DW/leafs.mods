@@ -35,6 +35,10 @@ public final class MobCaps {
     }
 
     public void sumLevel() {
+        if (gameplay.mobCapScope() != LeafsConfig.MobCapScope.LEVEL) {
+            return;
+        }
+
         int spawnableChunks = 0;
         int[] counts = new int[MobCategory.values().length];
         for (Region<RegionTickData> region : regions.regionizer().regionsView()) {
