@@ -184,26 +184,25 @@ class RegionTickSchedulerTest {
     }
 
     @Test
-    void aMissedStartWaitsTheServerTickEndThenRuns() {
+    void aRefusedStartSleepsUntilItIsStartedAgain() {
         started();
         AtomicBoolean held = new AtomicBoolean(true);
         AtomicInteger attempts = new AtomicInteger();
+        AtomicReference<Runnable> start = new AtomicReference<>();
         CountDownLatch ticked = new CountDownLatch(1);
         TestTickHandle handle = new TestTickHandle(1, () -> {
             attempts.incrementAndGet();
             return !held.get();
-        }, ticked::countDown);
+        }, ticked::countDown, start::set);
 
         scheduler.schedule(handle);
-        TestThreads.until(() -> handle.stages().missedStarts() == 1);
+        TestThreads.until(() -> start.get() != null);
         twoTicksOfAnotherHandle(scheduler);
-        assertEquals(1, attempts.get(), "a held region retried before the server tick ended");
+        assertEquals(1, attempts.get(), "a held region never polls");
 
         held.set(false);
-        TestThreads.until(() -> {
-            scheduler.wakeMissed();
-            return ticked.getCount() == 0;
-        });
+        start.get().run();
+        TestThreads.await(ticked);
         handle.cancel();
 
         assertEquals(1, handle.stages().missedStarts());

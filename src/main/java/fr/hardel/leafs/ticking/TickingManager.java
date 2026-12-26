@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
@@ -37,7 +38,7 @@ public final class TickingManager {
     private final GlobalScheduler globalScheduler = new GlobalScheduler(task -> RegionBorrow.hold(_ -> {
         task.run();
         return null;
-    }));
+    }), this::wakeServer);
     private final OwnWork serverWork = new OwnWork(this::pumpServer);
     private final Map<ServerLevel, LevelTickUnit> levelUnits = new ConcurrentHashMap<>();
     private final AtomicLong nextUnitId = new AtomicLong(1);
@@ -77,6 +78,10 @@ public final class TickingManager {
     // Used by the Leafs Debug mod
     public RegionTickScheduler scheduler() {
         return scheduler;
+    }
+
+    private void wakeServer() {
+        LockSupport.unpark(server.getRunningThread());
     }
 
     private void drainAtTickEnd() {
@@ -133,7 +138,7 @@ public final class TickingManager {
         ServerTickRateManager rate = server.tickRateManager();
         TickOrders orders = (TickOrders) rate;
         state = new TickState(rate.tickrate(), rate.nanosecondsPerTick(), rate.isFrozen(), !ticked, orders.leafs$step(), orders.leafs$sprint());
-        scheduler.wakeMissed();
+        globalScheduler.resetBudget();
     }
 
     // Used by the Leafs Debug mod
@@ -215,13 +220,13 @@ public final class TickingManager {
         scheduler.shutdown(server.isRunning() || BlockableEventLoop.delayedCrash != null, serverWork);
         halted = true;
         drainRegionTasks();
-        globalScheduler.drain();
+        globalScheduler.drainAll();
     }
 
     public void shutdown() {
         chunkPool.shutdown();
         globalTicking = false;
-        globalScheduler.drain();
+        globalScheduler.drainAll();
         watchdog.stop();
     }
 

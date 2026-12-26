@@ -65,6 +65,8 @@ class RegionizerFuzzTest {
         for (Region<Object> region : regionizer.regionsView()) {
             assertTrue(callbacks.scheduled.contains(region.id()) || !region.mergeIntoLater.isEmpty(),
                 "%s is not scheduled and waits for no merge, after operation %s".formatted(region, operation));
+            assertTrue(region.waitingStart == null || region.state() == RegionState.TICKING || !region.mergeIntoLater.isEmpty() || !region.expectingMergeFrom.isEmpty(),
+                "%s is free and forgot a refused start, after operation %s".formatted(region, operation));
         }
     }
 
@@ -107,7 +109,10 @@ class RegionizerFuzzTest {
         Region<Object> candidate = regions.get(random.nextInt(regions.size()));
         if (random.nextBoolean() ? candidate.tryMarkTicking() : candidate.tryHold()) {
             ticking.add(candidate);
+            return;
         }
+
+        candidate.whenStartable(() -> { });
     }
 
     private void releaseRandomTickingRegion(Random random, List<Region<Object>> ticking) {

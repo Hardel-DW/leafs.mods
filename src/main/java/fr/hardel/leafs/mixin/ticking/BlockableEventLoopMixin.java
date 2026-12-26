@@ -17,9 +17,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BlockableEventLoop.class)
 public abstract class BlockableEventLoopMixin {
 
-    @Inject(method = "pollTask", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "pollTask", at = @At("RETURN"), cancellable = true)
     private void leafs$pumpDivertedTasks(CallbackInfoReturnable<Boolean> callbackInfo) {
-        if ((Object) this instanceof MinecraftServer server && TickingManager.of(server).pumpDiverted()) {
+        if (!callbackInfo.getReturnValue() && (Object) this instanceof MinecraftServer server && TickingManager.of(server).pumpDiverted()) {
             callbackInfo.setReturnValue(true);
         }
     }

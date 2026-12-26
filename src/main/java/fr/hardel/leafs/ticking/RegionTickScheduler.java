@@ -6,8 +6,6 @@ import fr.hardel.leafs.thread.RegionWorker;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.DelayQueue;
 import java.util.concurrent.Delayed;
 import java.util.concurrent.TimeUnit;
@@ -17,7 +15,6 @@ import java.util.stream.IntStream;
 public final class RegionTickScheduler {
     private static final long IDLE_POLL_NANOS = 50_000_000L;
     private final DelayQueue<ScheduledTick> queue = new DelayQueue<>();
-    private final Queue<ScheduledTick> missed = new ConcurrentLinkedQueue<>();
     private final List<Thread> workers = new ArrayList<>();
     private final boolean regionThreadNames;
     private final LeafsWatchdog watchdog;
@@ -52,13 +49,6 @@ public final class RegionTickScheduler {
     public void schedule(TickHandle handle) {
         handle.setScheduledStartNanos(System.nanoTime() + handle.nextStartDelayNanos());
         queue.add(new ScheduledTick(handle));
-    }
-
-    public void wakeMissed() {
-        for (ScheduledTick tick = missed.poll(); tick != null; tick = missed.poll()) {
-            tick.handle.setScheduledStartNanos(System.nanoTime());
-            queue.add(tick);
-        }
     }
 
     public TickEpochs epochs() {
@@ -115,13 +105,18 @@ public final class RegionTickScheduler {
 
             if (!started) {
                 handle.stages().recordMissedStart();
-                missed.add(next);
+                handle.whenStartable(() -> startNow(next));
                 continue;
             }
 
             handle.setScheduledStartNanos(Math.max(System.nanoTime(), handle.scheduledStartNanos() + handle.nextStartDelayNanos()));
             queue.add(next);
         }
+    }
+
+    private void startNow(ScheduledTick tick) {
+        tick.handle.setScheduledStartNanos(System.nanoTime());
+        queue.add(tick);
     }
 
     private boolean tickInEpoch(TickHandle handle, int slot) {

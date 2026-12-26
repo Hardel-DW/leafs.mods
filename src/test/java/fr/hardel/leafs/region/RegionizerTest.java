@@ -246,6 +246,86 @@ class RegionizerTest {
         region.markNotTicking();
     }
 
+    @Test
+    void aRefusedStartRunsOnceAsSoonAsTheTickInFlightEnds() {
+        regionizer.addChunk(0, 0);
+        Region<Object> region = regionizer.regionAt(0, 0);
+        List<String> starts = new ArrayList<>();
+        assertTrue(region.tryMarkTicking());
+        region.whenStartable(() -> starts.add("start"));
+        assertEquals(List.of(), starts);
+
+        region.markNotTicking();
+        assertEquals(List.of("start"), starts);
+
+        assertTrue(region.tryMarkTicking());
+        region.markNotTicking();
+        assertEquals(List.of("start"), starts, "a start that ran is forgotten");
+    }
+
+    @Test
+    void aStartAskedAfterTheReleaseRunsAtOnce() {
+        regionizer.addChunk(0, 0);
+        List<String> starts = new ArrayList<>();
+        regionizer.regionAt(0, 0).whenStartable(() -> starts.add("start"));
+        assertEquals(List.of("start"), starts);
+    }
+
+    @Test
+    void aRefusedStartWaitsForTheThreadThatAskedToHold() {
+        regionizer.addChunk(0, 0);
+        Region<Object> region = regionizer.regionAt(0, 0);
+        List<String> starts = new ArrayList<>();
+        region.askHold();
+        region.whenStartable(() -> starts.add("start"));
+        assertTrue(region.tryHold());
+        region.holdAnswered();
+        assertEquals(List.of(), starts, "the region is still held");
+        region.markNotTicking();
+        assertEquals(List.of("start"), starts);
+
+        region.askHold();
+        region.whenStartable(() -> starts.add("given up"));
+        region.holdAnswered();
+        assertEquals(List.of("start", "given up"), starts, "a hold given up frees the region too");
+    }
+
+    @Test
+    void aRefusedStartRunsWhenTheMergeItWaitsForEnds() {
+        regionizer.addChunk(0, 0);
+        regionizer.addChunk(80, 0);
+        Region<Object> left = regionizer.regionAt(0, 0);
+        Region<Object> right = regionizer.regionAt(80, 0);
+        assertTrue(right.tryMarkTicking());
+        regionizer.addChunk(40, 0);
+        List<String> starts = new ArrayList<>();
+        assertFalse(left.tryMarkTicking());
+        left.whenStartable(() -> starts.add("start"));
+        assertEquals(List.of(), starts);
+
+        right.markNotTicking();
+
+        assertSame(left, regionizer.regionAt(80, 0));
+        assertEquals(List.of("start"), starts);
+    }
+
+    @Test
+    void aStartCallbackRunsOutsideTheWriteLock() {
+        regionizer.addChunk(0, 0);
+        Region<Object> region = regionizer.regionAt(0, 0);
+        assertTrue(region.tryMarkTicking());
+        boolean[] reentered = {false};
+        region.whenStartable(() -> {
+            reentered[0] = region.tryMarkTicking();
+            if (reentered[0]) {
+                region.markNotTicking();
+            }
+        });
+
+        region.markNotTicking();
+        assertTrue(reentered[0]);
+    }
+
     private static List<Long> changedOf(Region<Object> region) {
         List<Long> sections = new ArrayList<>();
         region.takeChanged(sections::add);

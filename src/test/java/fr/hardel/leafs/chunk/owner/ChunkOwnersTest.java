@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ExtendWith(MinecraftBootstrap.class)
 class ChunkOwnersTest {
     private final ChunkPool pool = ChunkFixtures.pool(1);
-    private final GlobalScheduler server = new GlobalScheduler(Runnable::run);
+    private final GlobalScheduler server = new GlobalScheduler(Runnable::run, () -> { });
     private final RegionInbox inbox = new RegionInbox();
     private final List<String> ran = new CopyOnWriteArrayList<>();
     private final List<String> taken = new CopyOnWriteArrayList<>();

@@ -19,6 +19,7 @@ public final class Region<R> {
     final Set<Region<R>> mergeIntoLater = new LinkedHashSet<>();
     final Set<Region<R>> expectingMergeFrom = new LinkedHashSet<>();
     final Queue<RegionSection<R>> changed = new ConcurrentLinkedQueue<>();
+    Runnable waitingStart;
     boolean waitsForMerge;
     final AtomicInteger holdsAsked = new AtomicInteger();
 
@@ -64,7 +65,13 @@ public final class Region<R> {
     }
 
     public void holdAnswered() {
-        holdsAsked.decrementAndGet();
+        if (holdsAsked.decrementAndGet() == 0 && state != RegionState.TICKING) {
+            regionizer.wakeStarts(this);
+        }
+    }
+
+    public void whenStartable(Runnable start) {
+        regionizer.whenStartable(this, start);
     }
 
     public void markNotTicking() {

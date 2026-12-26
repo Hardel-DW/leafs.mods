@@ -58,6 +58,11 @@ public final class RegionTickHandle extends TickHandle {
         return true;
     }
 
+    @Override
+    protected void whenStartable(Runnable start) {
+        region.whenStartable(start);
+    }
+
     private void tickMarked() {
         RegionTickData data = region.data();
         RegionWorldData worldData = data.worldData();

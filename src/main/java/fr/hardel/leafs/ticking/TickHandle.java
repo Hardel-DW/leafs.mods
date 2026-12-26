@@ -59,4 +59,6 @@ public abstract class TickHandle {
     protected abstract long nextStartDelayNanos();
 
     protected abstract boolean tick();
+
+    protected abstract void whenStartable(Runnable start);
 }

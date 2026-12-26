@@ -49,12 +49,15 @@ public final class Regionizer<R> {
             return;
         }
 
+        Runnable ready;
         long stamp = lock.writeLock();
         try {
-            addChunkToEmptySection(key);
+            ready = addChunkToEmptySection(key);
         } finally {
             lock.unlockWrite(stamp);
         }
+
+        runIfPresent(ready);
     }
 
     public void removeChunk(int chunkX, int chunkZ) {
@@ -132,12 +135,7 @@ public final class Regionizer<R> {
     boolean tryMarkTicking(Region<R> region, boolean despiteMerges) {
         long stamp = lock.writeLock();
         try {
-            RegionState state = region.state();
-            if (state == RegionState.TICKING || state == RegionState.DEAD) {
-                return false;
-            }
-
-            if (!despiteMerges && (!region.mergeIntoLater.isEmpty() || !region.expectingMergeFrom.isEmpty() || region.holdsAsked.get() > 0)) {
+            if (despiteMerges ? !holdable(region) : !startable(region)) {
                 return false;
             }
 
@@ -149,13 +147,68 @@ public final class Regionizer<R> {
         }
     }
 
-    void markNotTicking(Region<R> region) {
+    void whenStartable(Region<R> region, Runnable start) {
+        Runnable ready;
         long stamp = lock.writeLock();
         try {
-            releaseFromTicking(region);
+            if (region.state() != RegionState.DEAD) {
+                region.waitingStart = start;
+            }
+
+            ready = takeWaitingStart(region);
         } finally {
             lock.unlockWrite(stamp);
         }
+
+        runIfPresent(ready);
+    }
+
+    void wakeStarts(Region<R> region) {
+        Runnable ready;
+        long stamp = lock.writeLock();
+        try {
+            ready = takeWaitingStart(region);
+        } finally {
+            lock.unlockWrite(stamp);
+        }
+
+        runIfPresent(ready);
+    }
+
+    private boolean holdable(Region<R> region) {
+        return region.state() != RegionState.TICKING && region.state() != RegionState.DEAD;
+    }
+
+    private boolean startable(Region<R> region) {
+        return holdable(region) && region.mergeIntoLater.isEmpty() && region.expectingMergeFrom.isEmpty() && region.holdsAsked.get() == 0;
+    }
+
+    private Runnable takeWaitingStart(Region<R> region) {
+        if (region.waitingStart == null || !startable(region)) {
+            return null;
+        }
+
+        Runnable ready = region.waitingStart;
+        region.waitingStart = null;
+        return ready;
+    }
+
+    private static void runIfPresent(Runnable task) {
+        if (task != null) {
+            task.run();
+        }
+    }
+
+    void markNotTicking(Region<R> region) {
+        Runnable ready;
+        long stamp = lock.writeLock();
+        try {
+            ready = releaseFromTicking(region);
+        } finally {
+            lock.unlockWrite(stamp);
+        }
+
+        runIfPresent(ready);
     }
 
     int chunkCountOf(Region<R> region) {
@@ -180,7 +233,7 @@ public final class Regionizer<R> {
         }
     }
 
-    private void addChunkToEmptySection(long key) {
+    private Runnable addChunkToEmptySection(long key) {
         RegionSection<R> section = sections.get(key);
         List<RegionSection<R>> created = new ArrayList<>();
         if (section == null) {
@@ -224,7 +277,7 @@ public final class Regionizer<R> {
                 linkDeferredMerge(other, target);
             }
         }
-        resolvePendingMerges(target);
+        return takeWaitingStart(resolvePendingMerges(target));
     }
 
     private void removeLastChunkOfSection(RegionSection<R> section) {
@@ -245,11 +298,12 @@ public final class Regionizer<R> {
         markDeadIfIsolated(section);
     }
 
-    private void releaseFromTicking(Region<R> region) {
+    private Runnable releaseFromTicking(Region<R> region) {
         region.setState(RegionState.READY);
 
-        if (resolvePendingMerges(region) != region) {
-            return;
+        Region<R> survivor = resolvePendingMerges(region);
+        if (survivor != region) {
+            return takeWaitingStart(survivor);
         }
 
         if (!region.mergeIntoLater.isEmpty()) {
@@ -259,33 +313,32 @@ public final class Regionizer<R> {
                 callbacks.onRegionInactive(region);
             }
 
-            return;
+            return null;
         }
 
         if (!region.expectingMergeFrom.isEmpty()) {
-            return;
+            return null;
         }
 
         int total = region.sectionKeys.size();
         int dead = region.deadSectionKeys.size();
-        if (dead == 0) {
-            return;
-        }
-
-        if (dead * DEAD_SECTION_DIVISOR < total) {
-            return;
+        if (dead == 0 || dead * DEAD_SECTION_DIVISOR < total) {
+            return takeWaitingStart(region);
         }
 
         removeDeadSections(region);
         if (region.sectionKeys.isEmpty()) {
             destroyEmptiedRegion(region);
-            return;
+            return null;
         }
 
         List<LongOpenHashSet> components = connectedComponents(region);
         if (components.size() > 1) {
             splitRegion(region, components);
+            return null;
         }
+
+        return takeWaitingStart(region);
     }
 
     private Region<R> resolvePendingMerges(Region<R> region) {
@@ -352,6 +405,7 @@ public final class Regionizer<R> {
         from.deadSectionKeys.clear();
         from.mergeIntoLater.clear();
         from.expectingMergeFrom.clear();
+        from.waitingStart = null;
 
         if (fromWasSchedulable) {
             callbacks.onRegionInactive(from);
@@ -380,6 +434,7 @@ public final class Regionizer<R> {
         }
 
         parent.sectionKeys.clear();
+        parent.waitingStart = null;
         callbacks.split(parent, sectionToChild, List.copyOf(children));
         regionsById.remove(parent.id());
         callbacks.onRegionDestroy(parent);
@@ -390,6 +445,7 @@ public final class Regionizer<R> {
 
     private void destroyEmptiedRegion(Region<R> region) {
         region.setState(RegionState.DEAD);
+        region.waitingStart = null;
         callbacks.onRegionInactive(region);
         regionsById.remove(region.id());
         callbacks.onRegionDestroy(region);
