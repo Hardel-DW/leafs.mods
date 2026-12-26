@@ -2,7 +2,7 @@ package fr.hardel.leafs.mixin.fabric;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import fr.hardel.leafs.global.SharedStateMonitor;
+import fr.hardel.leafs.thread.SharedStateMonitor;
 import net.fabricmc.fabric.impl.lookup.block.BlockApiCacheImpl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;

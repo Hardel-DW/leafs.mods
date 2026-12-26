@@ -1,6 +1,6 @@
 package fr.hardel.leafs.chunk.pool;
 
-import fr.hardel.leafs.chunk.level.LevelListener;
+import fr.hardel.leafs.chunk.ticket.LevelListener;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 

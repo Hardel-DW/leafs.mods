@@ -2,10 +2,10 @@ package fr.hardel.leafs.mixin.global;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import fr.hardel.leafs.global.CommandEngine;
-import fr.hardel.leafs.metrics.StageTimings;
-import fr.hardel.leafs.metrics.TickStages;
-import fr.hardel.leafs.ticking.TickingManager;
+import fr.hardel.leafs.command.CommandEngine;
+import fr.hardel.leafs.tick.TickingManager;
+import fr.hardel.leafs.tick.metrics.StageTimings;
+import fr.hardel.leafs.tick.metrics.TickStages;
 import net.minecraft.server.MinecraftServer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

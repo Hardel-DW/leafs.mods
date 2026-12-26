@@ -1,7 +1,7 @@
 package fr.hardel.leafs.gametest;
 
 import fixture.gametest.ModTickState;
-import fr.hardel.shared.SharedCollection;
+import fr.hardel.transform.SharedCollection;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 

@@ -5,7 +5,7 @@ import fr.hardel.leafs.chunk.owner.RegionInbox;
 import fr.hardel.leafs.chunk.pool.ChunkPlacement;
 import fr.hardel.leafs.chunk.pool.ChunkPool;
 import fr.hardel.leafs.chunk.pool.Urgency;
-import fr.hardel.leafs.global.GlobalScheduler;
+import fr.hardel.leafs.thread.GlobalScheduler;
 import net.minecraft.nbt.CompoundTag;
 import org.jspecify.annotations.Nullable;
 

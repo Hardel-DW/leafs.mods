@@ -6,7 +6,7 @@ import fr.hardel.leafs.chunk.owner.ChunkOwners;
 import fr.hardel.leafs.chunk.owner.RegionInbox;
 import fr.hardel.leafs.chunk.pool.ChunkPlacement;
 import fr.hardel.leafs.region.Region;
-import fr.hardel.leafs.ticking.LevelRegions;
+import fr.hardel.leafs.tick.LevelRegions;
 import net.minecraft.server.level.ChunkGenerationTask;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkLevel;

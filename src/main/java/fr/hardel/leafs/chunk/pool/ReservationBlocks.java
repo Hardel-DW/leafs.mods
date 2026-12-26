@@ -1,7 +1,7 @@
 package fr.hardel.leafs.chunk.pool;
 
 import fr.hardel.leafs.chunk.pool.ChunkTask.Kind;
-import fr.hardel.leafs.metrics.MinuteCounter;
+import fr.hardel.leafs.tick.metrics.MinuteCounter;
 
 public final class ReservationBlocks {
     private final MinuteCounter[][] counts = new MinuteCounter[Kind.values().length][Kind.values().length];

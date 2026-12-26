@@ -2,8 +2,9 @@ package fr.hardel.leafs.world;
 
 import fr.hardel.leafs.LeafsConfig;
 import fr.hardel.leafs.region.Region;
-import fr.hardel.leafs.ticking.LevelRegions;
-import fr.hardel.leafs.ticking.RegionTickData;
+import fr.hardel.leafs.tick.LevelRegions;
+import fr.hardel.leafs.tick.RegionTickData;
+import fr.hardel.leafs.tick.RegionWorldData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.MobCategory;
 

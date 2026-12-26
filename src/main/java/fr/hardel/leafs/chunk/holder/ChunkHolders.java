@@ -1,14 +1,14 @@
 package fr.hardel.leafs.chunk.holder;
 
 import fr.hardel.leafs.chunk.LeafsTicketTypes;
-import fr.hardel.leafs.chunk.level.ChunkLevels;
-import fr.hardel.leafs.chunk.level.LevelListener;
 import fr.hardel.leafs.chunk.owner.ChunkOwners;
 import fr.hardel.leafs.chunk.owner.Work;
 import fr.hardel.leafs.chunk.pool.ChunkNeed;
 import fr.hardel.leafs.chunk.pool.ChunkPlacement;
-import fr.hardel.leafs.metrics.MinuteCounter;
-import fr.hardel.leafs.metrics.ServerMetrics;
+import fr.hardel.leafs.chunk.ticket.ChunkLevels;
+import fr.hardel.leafs.chunk.ticket.LevelListener;
+import fr.hardel.leafs.tick.metrics.MinuteCounter;
+import fr.hardel.leafs.tick.metrics.ServerMetrics;
 import net.minecraft.server.level.ChunkGenerationTask;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkLevel;

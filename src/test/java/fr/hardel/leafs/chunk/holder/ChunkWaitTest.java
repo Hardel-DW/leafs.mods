@@ -1,7 +1,7 @@
 package fr.hardel.leafs.chunk.holder;
 
-import fr.hardel.leafs.ticking.RegionBorrow;
-import fr.hardel.leafs.world.WorldTickContext;
+import fr.hardel.leafs.tick.RegionBorrow;
+import fr.hardel.leafs.tick.WorldTickContext;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

@@ -1,5 +1,7 @@
 package fr.hardel.leafs.world;
 
+import fr.hardel.leafs.tick.RegionWorldData;
+import fr.hardel.leafs.tick.WorldTickContext;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;

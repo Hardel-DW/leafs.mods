@@ -1,10 +1,10 @@
 package fr.hardel.leafs.gametest;
 
 import fr.hardel.leafs.chunk.LevelChunks;
-import fr.hardel.leafs.chunk.disk.ChunkWrites;
 import fr.hardel.leafs.chunk.pool.ChunkPool;
+import fr.hardel.leafs.chunk.storage.ChunkWrites;
 import fr.hardel.leafs.gametest.mixin.GameTestHelperAccessor;
-import fr.hardel.leafs.ticking.TickingManager;
+import fr.hardel.leafs.tick.TickingManager;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;

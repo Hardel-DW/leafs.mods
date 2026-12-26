@@ -1,17 +1,17 @@
 package fr.hardel.leafs.gametest;
 
+import fr.hardel.leafs.chunk.ChunkLookup;
 import fr.hardel.leafs.chunk.LevelChunks;
-import fr.hardel.leafs.chunk.RegionChunkAccess;
+import fr.hardel.leafs.chunk.RegionChunks;
 import fr.hardel.leafs.chunk.holder.HolderTable;
 import fr.hardel.leafs.chunk.owner.ChunkOwners;
 import fr.hardel.leafs.chunk.owner.Work;
 import fr.hardel.leafs.region.CoordinateKey;
 import fr.hardel.leafs.region.Region;
-import fr.hardel.leafs.ticking.LevelRegions;
-import fr.hardel.leafs.ticking.RegionBorrow;
-import fr.hardel.leafs.ticking.RegionTickData;
-import fr.hardel.leafs.world.RegionChunks;
-import fr.hardel.leafs.world.WorldTickContext;
+import fr.hardel.leafs.tick.LevelRegions;
+import fr.hardel.leafs.tick.RegionBorrow;
+import fr.hardel.leafs.tick.RegionTickData;
+import fr.hardel.leafs.tick.WorldTickContext;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -156,7 +156,7 @@ public final class RegionChunksTest {
             for (long section : region.sectionKeySnapshot()) {
                 table.forEachHolderIn(section, holder -> {
                     ChunkPos pos = holder.getPos();
-                    if (owners.heldElsewhere(pos.x(), pos.z()) || RegionChunkAccess.fullChunkOrNull(holder) == null) {
+                    if (owners.heldElsewhere(pos.x(), pos.z()) || ChunkLookup.fullChunkOrNull(holder) == null) {
                         return;
                     }
 

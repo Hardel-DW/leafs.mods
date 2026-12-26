@@ -4,13 +4,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.spongepowered.asm.mixin.Mutable;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import fr.hardel.leafs.entity.LevelBoundAccess;
-import fr.hardel.leafs.entity.PlayerMoveAccess;
-import fr.hardel.leafs.metrics.TickStages;
-import fr.hardel.leafs.ticking.LevelRegions;
+import fr.hardel.leafs.access.LevelBoundAccess;
+import fr.hardel.leafs.access.ServerPlayerAccess;
+import fr.hardel.leafs.tick.LevelRegions;
+import fr.hardel.leafs.tick.RegionTickBody;
+import fr.hardel.leafs.tick.TickingManager;
+import fr.hardel.leafs.tick.metrics.TickStages;
 
-import fr.hardel.leafs.ticking.TickingManager;
-import fr.hardel.leafs.world.RegionTickBody;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerChunkCache;
@@ -83,6 +83,6 @@ public abstract class ServerChunkCacheMixin {
 
     @Inject(method = "move", at = @At("HEAD"))
     private void leafs$markPlayerMoved(ServerPlayer player, CallbackInfo callbackInfo) {
-        ((PlayerMoveAccess) player).leafs$markMoved();
+        ((ServerPlayerAccess) player).leafs$markMoved();
     }
 }

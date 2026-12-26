@@ -1,9 +1,7 @@
 package fr.hardel.leafs.chunk.ticket;
 
-import fr.hardel.leafs.chunk.level.ChunkLevels;
-import fr.hardel.leafs.chunk.level.LevelListener;
 import fr.hardel.leafs.chunk.pool.ChunkPool;
-import fr.hardel.leafs.ticking.TickEpochs;
+import fr.hardel.leafs.tick.TickEpochs;
 import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.server.level.ChunkMap;
 

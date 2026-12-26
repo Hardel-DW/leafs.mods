@@ -1,6 +1,7 @@
 package fr.hardel.leafs.entity;
 
 import fr.hardel.excess.ConcurrentLongSet;
+import fr.hardel.leafs.access.EntityManagerAccess;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.entity.Visibility;

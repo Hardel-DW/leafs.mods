@@ -2,8 +2,8 @@ package fr.hardel.leafs.gametest;
 
 import fr.hardel.leafs.chunk.LevelChunks;
 import fr.hardel.leafs.gametest.mixin.SectionStorageAccessor;
-import fr.hardel.leafs.global.SharedStateMonitor;
-import fr.hardel.leafs.ticking.LevelRegions;
+import fr.hardel.leafs.thread.SharedStateMonitor;
+import fr.hardel.leafs.tick.LevelRegions;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;

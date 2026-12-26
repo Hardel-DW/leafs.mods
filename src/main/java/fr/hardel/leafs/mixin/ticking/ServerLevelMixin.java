@@ -1,11 +1,11 @@
 package fr.hardel.leafs.mixin.ticking;
 
 import fr.hardel.leafs.LeafsConfig;
-import fr.hardel.leafs.metrics.TickStages.TickStage;
-import fr.hardel.leafs.metrics.TickStages;
-import fr.hardel.leafs.ticking.LevelRegions;
-import fr.hardel.leafs.ticking.ServerLevelRegionAccess;
-import fr.hardel.leafs.ticking.TickingManager;
+import fr.hardel.leafs.access.ServerLevelAccess;
+import fr.hardel.leafs.tick.LevelRegions;
+import fr.hardel.leafs.tick.TickingManager;
+import fr.hardel.leafs.tick.metrics.TickStages.TickStage;
+import fr.hardel.leafs.tick.metrics.TickStages;
 import net.minecraft.server.level.ServerLevel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.function.BooleanSupplier;
 
 @Mixin(ServerLevel.class)
-public abstract class ServerLevelMixin implements ServerLevelRegionAccess {
+public abstract class ServerLevelMixin implements ServerLevelAccess {
 
     @Unique
     private final LevelRegions leafs$regions = new LevelRegions(LeafsConfig.get());

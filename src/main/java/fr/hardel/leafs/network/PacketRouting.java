@@ -1,7 +1,8 @@
 package fr.hardel.leafs.network;
 
+import fr.hardel.leafs.access.PacketListenerAccess;
 import fr.hardel.leafs.thread.GameThreads;
-import fr.hardel.leafs.ticking.TickingManager;
+import fr.hardel.leafs.tick.TickingManager;
 import net.minecraft.network.PacketProcessor;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 
@@ -30,6 +31,6 @@ public final class PacketRouting {
     }
 
     static PlayerPacketQueue queueOf(ServerGamePacketListenerImpl listener) {
-        return ((GameListenerNetworkAccess) listener).leafs$inboundQueue();
+        return ((PacketListenerAccess) listener).leafs$inboundQueue();
     }
 }

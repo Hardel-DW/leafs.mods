@@ -1,6 +1,8 @@
 package fr.hardel.leafs.chunk;
 
-import fr.hardel.leafs.chunk.disk.ChunkWrites;
+import fr.hardel.leafs.access.ChunkMapAccess;
+import fr.hardel.leafs.access.ChunkWritesAccess;
+import fr.hardel.leafs.access.TicketStorageAccess;
 import fr.hardel.leafs.chunk.holder.ChunkHolders;
 import fr.hardel.leafs.chunk.holder.GenerationSteps;
 import fr.hardel.leafs.chunk.holder.HolderTable;
@@ -10,13 +12,14 @@ import fr.hardel.leafs.chunk.owner.UnownedSweep;
 import fr.hardel.leafs.chunk.pool.ChunkPlacement;
 import fr.hardel.leafs.chunk.pool.ChunkPool;
 import fr.hardel.leafs.chunk.pool.ChunkTask;
+import fr.hardel.leafs.chunk.storage.ChunkWrites;
+import fr.hardel.leafs.chunk.ticket.PlayerView;
 import fr.hardel.leafs.chunk.ticket.TicketGraphs;
 import fr.hardel.leafs.chunk.ticket.TicketTimeoutIndex;
-import fr.hardel.leafs.chunk.view.PlayerView;
-import fr.hardel.leafs.metrics.MinuteCounter;
-import fr.hardel.leafs.ticking.LevelRegions;
-import fr.hardel.leafs.ticking.RegionBorrow;
-import fr.hardel.leafs.ticking.TickingManager;
+import fr.hardel.leafs.tick.LevelRegions;
+import fr.hardel.leafs.tick.RegionBorrow;
+import fr.hardel.leafs.tick.TickingManager;
+import fr.hardel.leafs.tick.metrics.MinuteCounter;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -58,7 +61,7 @@ public final class LevelChunks {
         this.owners = new ChunkOwners(pool, placement, regions, level.getServer().getRunningThread(), serial, taker, ticking.globalScheduler());
         this.steps = new GenerationSteps(pool, placement);
         this.chunksFull = ticking.metrics().chunksFull();
-        this.view = new PlayerView(tickets, graphs, chunkKey -> RegionChunkAccess.fullChunkOrNull(table.get(chunkKey)) != null, pool.threads() * VIEW_LOADS_PER_WORKER);
+        this.view = new PlayerView(tickets, graphs, chunkKey -> ChunkLookup.fullChunkOrNull(table.get(chunkKey)) != null, pool.threads() * VIEW_LOADS_PER_WORKER);
         this.holders = new ChunkHolders(chunkMap, graphs.loading(), table, unloading, owners, placement, tickets, steps, ticking.metrics(), regions);
         this.sweep = new UnownedSweep(level, regions, owners, pool, timeouts, table);
         this.writes = new ChunkWrites(pool, chunkMap.worker);
@@ -67,7 +70,7 @@ public final class LevelChunks {
     }
 
     public static LevelChunks of(ServerLevel level) {
-        return ((LevelChunksAccess) level.getChunkSource().chunkMap).leafs$chunks();
+        return ((ChunkMapAccess) level.getChunkSource().chunkMap).leafs$chunks();
     }
 
     private static boolean take(LevelRegions regions, int chunkX, int chunkZ, Runnable task) {

@@ -2,6 +2,7 @@ package fr.hardel.leafs.chunk.pool;
 
 import fr.hardel.leafs.Leafs;
 import fr.hardel.leafs.thread.ChunkWorker;
+import fr.hardel.leafs.thread.NativeThreadPriority;
 import net.minecraft.server.level.ChunkMap;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -45,11 +46,6 @@ public final class ChunkPool implements Executor {
         }
 
         this.workers = List.copyOf(started);
-    }
-
-    public static void yieldToRegions() {
-        Thread.currentThread().setPriority(Thread.MIN_PRIORITY);
-        NativeThreadPriority.lowerCurrentThread();
     }
 
     public int threads() {
@@ -140,7 +136,7 @@ public final class ChunkPool implements Executor {
     }
 
     private void work() {
-        yieldToRegions();
+        NativeThreadPriority.yieldToRegions();
         while (true) {
             permits.acquireUninterruptibly();
             ChunkTask task = buckets.poll();

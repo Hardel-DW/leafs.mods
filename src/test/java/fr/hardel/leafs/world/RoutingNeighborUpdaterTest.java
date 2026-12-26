@@ -1,14 +1,16 @@
 package fr.hardel.leafs.world;
 
 import fr.hardel.MinecraftBootstrap;
-import fr.hardel.leafs.ticking.RegionTime;
-import fr.hardel.leafs.ticking.TickState;
 import fr.hardel.leafs.chunk.ChunkFixtures;
 import fr.hardel.leafs.chunk.owner.ChunkClaim;
 import fr.hardel.leafs.chunk.owner.ChunkOwners;
-import fr.hardel.leafs.global.GlobalScheduler;
 import fr.hardel.leafs.chunk.owner.RegionInbox;
 import fr.hardel.leafs.chunk.pool.ChunkPool;
+import fr.hardel.leafs.thread.GlobalScheduler;
+import fr.hardel.leafs.tick.RegionTime;
+import fr.hardel.leafs.tick.RegionWorldData;
+import fr.hardel.leafs.tick.TickState;
+import fr.hardel.leafs.tick.WorldTickContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;

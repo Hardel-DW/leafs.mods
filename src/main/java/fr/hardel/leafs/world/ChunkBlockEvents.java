@@ -1,7 +1,8 @@
 package fr.hardel.leafs.world;
 
+import fr.hardel.leafs.access.LevelChunkAccess;
+import fr.hardel.leafs.chunk.ChunkLookup;
 import fr.hardel.leafs.chunk.LevelChunks;
-import fr.hardel.leafs.chunk.RegionChunkAccess;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
@@ -30,7 +31,7 @@ public final class ChunkBlockEvents {
     public static boolean post(ServerLevel level, BlockEventData event, long sequence) {
         int chunkX = SectionPos.blockToSectionCoord(event.pos().getX());
         int chunkZ = SectionPos.blockToSectionCoord(event.pos().getZ());
-        if (RegionChunkAccess.levelChunkOrNull(level.getChunkSource().chunkMap, chunkX, chunkZ) == null) {
+        if (ChunkLookup.levelChunkOrNull(level.getChunkSource().chunkMap, chunkX, chunkZ) == null) {
             return false;
         }
 
@@ -42,7 +43,7 @@ public final class ChunkBlockEvents {
         ChunkMap chunkMap = level.getChunkSource().chunkMap;
         for (int chunkX = SectionPos.blockToSectionCoord(area.minX()); chunkX <= SectionPos.blockToSectionCoord(area.maxX()); chunkX++) {
             for (int chunkZ = SectionPos.blockToSectionCoord(area.minZ()); chunkZ <= SectionPos.blockToSectionCoord(area.maxZ()); chunkZ++) {
-                if (RegionChunkAccess.levelChunkOrNull(chunkMap, chunkX, chunkZ) != null) {
+                if (ChunkLookup.levelChunkOrNull(chunkMap, chunkX, chunkZ) != null) {
                     write(level, chunkX, chunkZ, set -> set.removeInside(area));
                 }
             }
@@ -52,7 +53,7 @@ public final class ChunkBlockEvents {
     private static void write(ServerLevel level, int chunkX, int chunkZ, Consumer<ChunkBlockEvents> write) {
         ChunkMap chunkMap = level.getChunkSource().chunkMap;
         LevelChunks.of(level).owners().route(chunkX, chunkZ, () -> {
-            LevelChunk chunk = RegionChunkAccess.levelChunkOrNull(chunkMap, chunkX, chunkZ);
+            LevelChunk chunk = ChunkLookup.levelChunkOrNull(chunkMap, chunkX, chunkZ);
             if (chunk != null) {
                 write.accept(of(chunk));
             }
@@ -77,7 +78,7 @@ public final class ChunkBlockEvents {
     }
 
     private static ChunkBlockEvents of(LevelChunk chunk) {
-        return ((ChunkTickAccess) chunk).leafs$blockEvents();
+        return ((LevelChunkAccess) chunk).leafs$blockEvents();
     }
 
     public void add(BlockEventData event, long sequence) {

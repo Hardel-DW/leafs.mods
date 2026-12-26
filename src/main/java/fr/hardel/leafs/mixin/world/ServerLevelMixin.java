@@ -2,11 +2,11 @@ package fr.hardel.leafs.mixin.world;
 
 import fr.hardel.leafs.chunk.LevelChunks;
 import fr.hardel.leafs.chunk.owner.Router;
+import fr.hardel.leafs.tick.RegionWorldData;
+import fr.hardel.leafs.tick.WorldTickContext;
 import fr.hardel.leafs.world.ChunkBlockEvents;
 import fr.hardel.leafs.world.ChunkScheduledTicks;
 import fr.hardel.leafs.world.LevelBlockUpdates;
-import fr.hardel.leafs.world.RegionWorldData;
-import fr.hardel.leafs.world.WorldTickContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.TickRateManager;

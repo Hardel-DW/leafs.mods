@@ -1,9 +1,9 @@
 package fr.hardel.leafs.chunk.owner;
 
 import fr.hardel.leafs.chunk.LevelChunks;
-import fr.hardel.leafs.metrics.DeferReason;
-import fr.hardel.leafs.metrics.DeferStats;
-import fr.hardel.leafs.ticking.TickingManager;
+import fr.hardel.leafs.tick.TickingManager;
+import fr.hardel.leafs.tick.metrics.DeferReason;
+import fr.hardel.leafs.tick.metrics.DeferStats;
 import net.minecraft.server.level.ServerLevel;
 
 import java.util.function.BooleanSupplier;

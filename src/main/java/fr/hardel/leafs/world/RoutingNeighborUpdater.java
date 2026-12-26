@@ -2,6 +2,8 @@ package fr.hardel.leafs.world;
 
 import fr.hardel.leafs.chunk.owner.ChunkOwners;
 import fr.hardel.leafs.chunk.owner.Work;
+import fr.hardel.leafs.tick.RegionWorldData;
+import fr.hardel.leafs.tick.WorldTickContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;

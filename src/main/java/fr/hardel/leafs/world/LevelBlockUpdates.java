@@ -1,7 +1,9 @@
 package fr.hardel.leafs.world;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import fr.hardel.leafs.ticking.LevelRegions;
+import fr.hardel.leafs.tick.LevelRegions;
+import fr.hardel.leafs.tick.RegionWorldData;
+import fr.hardel.leafs.tick.WorldTickContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;

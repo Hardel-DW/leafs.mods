@@ -1,7 +1,7 @@
 package fr.hardel.leafs;
 
 import fr.hardel.leafs.chunk.LeafsTicketTypes;
-import fr.hardel.leafs.debug.LeafsCommand;
+import fr.hardel.leafs.command.LeafsCommand;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;

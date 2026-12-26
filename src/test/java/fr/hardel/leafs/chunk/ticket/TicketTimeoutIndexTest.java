@@ -1,8 +1,8 @@
 package fr.hardel.leafs.chunk.ticket;
 
 import fr.hardel.MinecraftBootstrap;
-import fr.hardel.leafs.chunk.TicketStorageAccess;
-import fr.hardel.leafs.ticking.TickEpochs;
+import fr.hardel.leafs.access.TicketStorageAccess;
+import fr.hardel.leafs.tick.TickEpochs;
 import net.minecraft.server.level.Ticket;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;

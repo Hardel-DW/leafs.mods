@@ -2,7 +2,9 @@ package fr.hardel.leafs.world;
 
 import fr.hardel.excess.ConcurrentLong2ObjectMap;
 import fr.hardel.leafs.chunk.owner.Router;
-import fr.hardel.leafs.ticking.RegionTime;
+import fr.hardel.leafs.tick.RegionTime;
+import fr.hardel.leafs.tick.RegionWorldData;
+import fr.hardel.leafs.tick.WorldTickContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.Vec3i;

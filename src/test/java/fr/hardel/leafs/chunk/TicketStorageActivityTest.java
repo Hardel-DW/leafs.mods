@@ -1,9 +1,10 @@
 package fr.hardel.leafs.chunk;
 
 import fr.hardel.MinecraftBootstrap;
+import fr.hardel.leafs.access.TicketStorageAccess;
 import fr.hardel.leafs.chunk.ticket.TicketGraphs;
 import fr.hardel.leafs.chunk.ticket.TicketTimeoutIndex;
-import fr.hardel.leafs.ticking.TickEpochs;
+import fr.hardel.leafs.tick.TickEpochs;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ChunkMap;

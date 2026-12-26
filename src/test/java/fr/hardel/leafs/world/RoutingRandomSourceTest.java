@@ -1,7 +1,9 @@
 package fr.hardel.leafs.world;
 
-import fr.hardel.leafs.ticking.RegionTime;
-import fr.hardel.leafs.ticking.TickState;
+import fr.hardel.leafs.tick.RegionTime;
+import fr.hardel.leafs.tick.RegionWorldData;
+import fr.hardel.leafs.tick.TickState;
+import fr.hardel.leafs.tick.WorldTickContext;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.pathfinder.PathTypeCache;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;

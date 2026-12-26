@@ -2,9 +2,10 @@ package fr.hardel.leafs.world;
 
 import fr.hardel.MinecraftBootstrap;
 import fr.hardel.leafs.chunk.owner.Router;
-import fr.hardel.leafs.ticking.ClockedChunkTicks;
-import fr.hardel.leafs.ticking.RegionTime;
-import fr.hardel.leafs.ticking.TickState;
+import fr.hardel.leafs.tick.ClockedChunkTicks;
+import fr.hardel.leafs.tick.RegionTime;
+import fr.hardel.leafs.tick.RegionWorldData;
+import fr.hardel.leafs.tick.TickState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.world.level.ChunkPos;

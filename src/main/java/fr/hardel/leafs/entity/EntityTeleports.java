@@ -2,8 +2,8 @@ package fr.hardel.leafs.entity;
 
 import fr.hardel.leafs.chunk.LevelChunks;
 import fr.hardel.leafs.chunk.owner.DeferredWork;
-import fr.hardel.leafs.metrics.DeferReason;
-import fr.hardel.leafs.ticking.RegionBorrow;
+import fr.hardel.leafs.tick.RegionBorrow;
+import fr.hardel.leafs.tick.metrics.DeferReason;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;

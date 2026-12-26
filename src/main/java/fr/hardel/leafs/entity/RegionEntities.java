@@ -1,6 +1,6 @@
 package fr.hardel.leafs.entity;
 
-import fr.hardel.leafs.ticking.LevelRegions;
+import fr.hardel.leafs.tick.LevelRegions;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

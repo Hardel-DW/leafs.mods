@@ -1,5 +1,6 @@
 package fr.hardel.leafs.entity;
 
+import fr.hardel.leafs.access.EntityManagerAccess;
 import fr.hardel.leafs.chunk.LevelChunks;
 import fr.hardel.leafs.chunk.owner.Work;
 import it.unimi.dsi.fastutil.longs.LongSet;
