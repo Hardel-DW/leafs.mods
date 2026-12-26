@@ -18,17 +18,14 @@ public abstract class TickHandle {
         this.stages = new StageTimings(stageCount, nanosPerTick);
     }
 
-    // Used by the Leafs Debug mod
     public long id() {
         return id;
     }
 
-    // Used by the Leafs Debug mod
     public String dimension() {
         return dimension;
     }
 
-    // Used by the Leafs Debug mod
     public StageTimings stages() {
         return stages;
     }
@@ -37,7 +34,6 @@ public abstract class TickHandle {
         cancelled = true;
     }
 
-    // Used by the Leafs Debug mod
     public boolean isCancelled() {
         return cancelled;
     }

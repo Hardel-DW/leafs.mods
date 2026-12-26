@@ -45,12 +45,10 @@ public final class LevelRegions implements RegionCallbacks<RegionTickData>, Leve
         regionizer.markChanged(chunkX, chunkZ);
     }
 
-    // Used by the Leafs Debug mod
     public static LevelRegions of(ServerLevel level) {
         return ((ServerLevelRegionAccess) level).leafs$regions();
     }
 
-    // Used by the Leafs Debug mod
     public Regionizer<RegionTickData> regionizer() {
         return regionizer;
     }

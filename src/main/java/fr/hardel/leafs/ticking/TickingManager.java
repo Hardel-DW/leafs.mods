@@ -65,17 +65,14 @@ public final class TickingManager {
         return server instanceof DedicatedServer dedicated && dedicated.getMaxTickLength() > 0 ? Duration.ofMillis(dedicated.getMaxTickLength()).toNanos() : 0L;
     }
 
-    // Used by the Leafs Debug mod
     public static TickingManager of(MinecraftServer server) {
         return ((LeafsServerAccess) server).leafs$ticking();
     }
 
-    // Used by the Leafs Debug mod
     public ServerMetrics metrics() {
         return metrics;
     }
 
-    // Used by the Leafs Debug mod
     public RegionTickScheduler scheduler() {
         return scheduler;
     }
@@ -141,7 +138,6 @@ public final class TickingManager {
         globalScheduler.resetBudget();
     }
 
-    // Used by the Leafs Debug mod
     public ChunkPool chunkPool() {
         return chunkPool;
     }
@@ -187,7 +183,6 @@ public final class TickingManager {
         return true;
     }
 
-    // Used by the Leafs Debug mod
     public Collection<LevelTickUnit> units() {
         return levelUnits.values();
     }

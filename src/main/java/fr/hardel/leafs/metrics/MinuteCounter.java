@@ -28,7 +28,6 @@ public final class MinuteCounter {
         counts.incrementAndGet(slot);
     }
 
-    // Used by the Leafs Debug mod
     public long perMinute() {
         long now = secondSource.getAsLong();
         long sum = 0;

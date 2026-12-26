@@ -18,7 +18,6 @@ import java.util.function.IntSupplier;
 
 public final class Regionizer<R> {
     private static final int DEAD_SECTION_DIVISOR = 6;
-
     private final int sectionShift;
     final int mergeRadius;
     final int bufferRadius;
@@ -102,7 +101,6 @@ public final class Regionizer<R> {
         region.changed.add(section);
     }
 
-    // Used by the Leafs Debug mod
     public Region<R> regionAt(int chunkX, int chunkZ) {
         long key = CoordinateKey.pack(chunkX >> sectionShift, chunkZ >> sectionShift);
         long stamp = lock.tryOptimisticRead();
@@ -115,19 +113,16 @@ public final class Regionizer<R> {
         stamp = lock.readLock();
         try {
             section = sections.get(key);
-
             return section == null ? null : section.region();
         } finally {
             lock.unlockRead(stamp);
         }
     }
 
-    // Used by the Leafs Debug mod
     public int sectionShift() {
         return sectionShift;
     }
 
-    // Used by the Leafs Debug mod
     public Collection<Region<R>> regionsView() {
         return regionsView;
     }
@@ -381,7 +376,7 @@ public final class Regionizer<R> {
         from.mergeIntoLater.remove(into);
         into.expectingMergeFrom.remove(from);
 
-        for (LongIterator iterator = from.sectionKeys.iterator(); iterator.hasNext(); ) {
+        for (LongIterator iterator = from.sectionKeys.iterator(); iterator.hasNext();) {
             assign(sections.get(iterator.nextLong()), into);
         }
 
@@ -425,7 +420,7 @@ public final class Regionizer<R> {
             Region<R> child = new Region<>(nextRegionId.getAndIncrement(), this, callbacks);
             regionsById.put(child.id(), child);
             callbacks.onRegionCreate(child);
-            for (LongIterator iterator = component.iterator(); iterator.hasNext(); ) {
+            for (LongIterator iterator = component.iterator(); iterator.hasNext();) {
                 long key = iterator.nextLong();
                 assign(sections.get(key), child);
                 sectionToChild.put(key, child);
@@ -452,7 +447,7 @@ public final class Regionizer<R> {
     }
 
     private void removeDeadSections(Region<R> region) {
-        for (LongIterator iterator = region.deadSectionKeys.iterator(); iterator.hasNext(); ) {
+        for (LongIterator iterator = region.deadSectionKeys.iterator(); iterator.hasNext();) {
             long key = iterator.nextLong();
             sections.remove(key).setRegion(null);
             region.sectionKeys.remove(key);
@@ -571,7 +566,7 @@ public final class Regionizer<R> {
 
     private int sumChunkCounts(Region<R> region) {
         int total = 0;
-        for (LongIterator iterator = region.sectionKeys.iterator(); iterator.hasNext(); ) {
+        for (LongIterator iterator = region.sectionKeys.iterator(); iterator.hasNext();) {
             total += sections.get(iterator.nextLong()).chunkCount();
         }
 

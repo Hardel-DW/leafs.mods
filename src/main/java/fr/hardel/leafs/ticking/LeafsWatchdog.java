@@ -17,8 +17,7 @@ public final class LeafsWatchdog {
     private final Map<Thread, Long> reportedWaits = new HashMap<>();
     private final Thread thread = new Thread(this::watch, "Leafs Watchdog");
 
-    public record Stall(String summary, Thread thread) {
-    }
+    public record Stall(String summary, Thread thread) {}
 
     public LeafsWatchdog(long warnNanos, LongSupplier killNanos, LongFunction<Map<Thread, String>> stalledWaits, Consumer<String> reporter, Consumer<Stall> killer) {
         this.warnNanos = warnNanos;
@@ -96,8 +95,7 @@ public final class LeafsWatchdog {
     }
 
     private String headerLine(TickHandle handle, RunningTick tick, long now) {
-        return "Region tick stalled for %ss: region #%s in %s, tick %s, thread '%s'".formatted(
-            (now - tick.startNanos) / 1_000_000_000L, handle.id(), handle.dimension(), handle.currentTick(), tick.thread.getName());
+        return "Region tick stalled for %ss: region #%s in %s, tick %s, thread '%s'".formatted((now - tick.startNanos) / 1_000_000_000L, handle.id(), handle.dimension(), handle.currentTick(), tick.thread.getName());
     }
 
     private String describeStall(TickHandle handle, RunningTick tick, long now) {

@@ -66,7 +66,6 @@ public final class LevelChunks {
         graphs.listen(holders::publication, regions, view.tickets().and(placement.follow()), pool);
     }
 
-    // Used by the Leafs Debug mod
     public static LevelChunks of(ServerLevel level) {
         return ((LevelChunksAccess) level.getChunkSource().chunkMap).leafs$chunks();
     }
@@ -97,7 +96,6 @@ public final class LevelChunks {
         return pool;
     }
 
-    // Used by the Leafs Debug mod
     public TicketGraphs graphs() {
         return graphs;
     }

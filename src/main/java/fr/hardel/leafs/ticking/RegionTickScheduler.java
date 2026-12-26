@@ -55,11 +55,11 @@ public final class RegionTickScheduler {
         return epochs;
     }
 
-    // Used by the Leafs Debug mod
     public List<Thread> workerThreads() {
         return Collections.unmodifiableList(workers);
     }
 
+    // Keeps "Server" in thread name, a specific mods need it, idk why.
     private void workerLoop(int slot) {
         while (running) {
             ScheduledTick next;
@@ -78,7 +78,6 @@ public final class RegionTickScheduler {
             Thread worker = Thread.currentThread();
             String workerName = worker.getName();
             if (regionThreadNames) {
-                // Keeps "Server", see LeafsThread.
                 worker.setName("Leafs Server R#%s %s".formatted(handle.id(), handle.dimension()));
             }
 

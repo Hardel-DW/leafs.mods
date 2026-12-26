@@ -13,7 +13,6 @@ public final class Region<R> {
     private final long id;
     private final Regionizer<R> regionizer;
     private final R data;
-
     final LongOpenHashSet sectionKeys = new LongOpenHashSet();
     final LongOpenHashSet deadSectionKeys = new LongOpenHashSet();
     final Set<Region<R>> mergeIntoLater = new LinkedHashSet<>();
@@ -32,22 +31,18 @@ public final class Region<R> {
         this.data = callbacks.createData(this);
     }
 
-    // Used by the Leafs Debug mod
     public long id() {
         return id;
     }
 
-    // Used by the Leafs Debug mod
     public R data() {
         return data;
     }
 
-    // Used by the Leafs Debug mod
     public RegionState state() {
         return state;
     }
 
-    // Used by the Leafs Debug mod
     public Thread tickingThread() {
         return tickingThread;
     }
@@ -91,7 +86,6 @@ public final class Region<R> {
         return regionizer.readCount(sectionKeys::size);
     }
 
-    // Used by the Leafs Debug mod
     public int chunkCount() {
         return regionizer.chunkCountOf(this);
     }
@@ -100,7 +94,6 @@ public final class Region<R> {
         return regionizer.readCount(deadSectionKeys::size);
     }
 
-    // Used by the Leafs Debug mod
     public long[] sectionKeySnapshot() {
         return regionizer.sectionKeysOf(this);
     }

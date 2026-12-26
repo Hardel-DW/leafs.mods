@@ -6,7 +6,6 @@ import java.util.concurrent.atomic.AtomicLongArray;
 public final class TickEpochs {
     private static final int SERVER = 0;
     private static final long CLOSED = Long.MAX_VALUE;
-
     private final AtomicLong clock = new AtomicLong();
     private final AtomicLongArray open;
     private final Runnable drain;

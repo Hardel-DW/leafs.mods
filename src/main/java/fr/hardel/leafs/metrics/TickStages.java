@@ -52,7 +52,6 @@ public final class TickStages {
 
     private TickStages() {}
 
-    // Used by the Leafs Debug mod
     public static List<TickStage> of(TickFamily family) {
         return byFamily.get(family);
     }

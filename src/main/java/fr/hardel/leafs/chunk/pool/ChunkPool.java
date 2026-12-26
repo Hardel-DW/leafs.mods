@@ -56,22 +56,18 @@ public final class ChunkPool implements Executor {
         return workers.size();
     }
 
-    // Used by the Leafs Debug mod
     public List<Thread> workerThreads() {
         return workers;
     }
 
-    // Used by the Leafs Debug mod
     public int queued() {
         return queued.get();
     }
 
-    // Used by the Leafs Debug mod
     public ReservationBlocks blocks() {
         return blocks;
     }
 
-    // Used by the Leafs Debug mod
     public int active() {
         return active.get();
     }

@@ -3,9 +3,7 @@ package fr.hardel.leafs.global;
 import java.util.function.Supplier;
 
 public final class SharedStateMonitor {
-
-    private SharedStateMonitor() {
-    }
+    private SharedStateMonitor() {}
 
     public static void run(Object monitor, Runnable action) {
         synchronized (monitor) {

@@ -10,7 +10,6 @@ import net.minecraft.server.level.ServerLevel;
 
 public final class LevelTickUnit {
     private static final int CENSUS_INTERVAL_TICKS = 100;
-
     private final long id;
     private final String dimension;
     private final ServerLevel level;
@@ -24,26 +23,21 @@ public final class LevelTickUnit {
         this.level = level;
         this.stages = new StageTimings(TickStages.count(TickFamily.SERIAL), ticking::nanosPerTick);
         this.regions = LevelRegions.of(level);
-        regions.activate(dimension, ticking.scheduler(), ticking::nanosPerTick,
-            () -> RegionWorldData.regional(level, new RegionTime(level.getLevelData().getGameTime(), ticking.state())), new RegionTickBody(level));
+        regions.activate(dimension, ticking.scheduler(), ticking::nanosPerTick, () -> RegionWorldData.regional(level, new RegionTime(level.getLevelData().getGameTime(), ticking.state())), new RegionTickBody(level));
     }
 
-    // Used by the Leafs Debug mod
     public long id() {
         return id;
     }
 
-    // Used by the Leafs Debug mod
     public String dimension() {
         return dimension;
     }
 
-    // Used by the Leafs Debug mod
     public StageTimings stages() {
         return stages;
     }
 
-    // Used by the Leafs Debug mod
     public LevelRegions regions() {
         return regions;
     }
@@ -59,12 +53,10 @@ public final class LevelTickUnit {
         stages.endTick(System.nanoTime());
     }
 
-    // Used by the Leafs Debug mod
     public int chunkCount() {
         return lastChunkCount;
     }
 
-    // Used by the Leafs Debug mod
     public int entityCount() {
         int entities = 0;
         for (Region<RegionTickData> region : regions.regionizer().regionsView()) {
