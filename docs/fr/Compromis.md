@@ -2,8 +2,7 @@
 Chaque écart volontaire est listé ici. Avec son explication. Un refactor/amélioration du code peut bien sûr en retirer, s'ils sont là c'est qu'on n'a pas eu le choix.
 
 # Compromis bénéfiques.
-Ces compromis sont un peu des fonctionnalités. En réalité ils sont même bénéfiques pour le jeu, moins de triche, ou plus de possibilités de gameplay indirectement. Honnêtement on évite de les supprimer.
-
+Ces compromis sont un peu des fonctionnalités. Honnêtement on évite de les supprimer.
 1. Chaque région a son propre aléatoire, aucun effet visible en jeu.
 2. Chaque région vit à son propre TPS. Un four peut être plus lent d'une région à l'autre par exemple.
 3. Toutes les commandes s'exécutent sur le thread serveur. Il emprunte les régions qu'elles touchent, jusqu'à la fin de son tick. [Vulgarisation.md](Vulgarisation.md)
