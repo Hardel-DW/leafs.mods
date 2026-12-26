@@ -32,7 +32,8 @@ class LevelRegionsTest {
 
     @BeforeEach
     void createRegions() {
-        regions = new LevelRegions(new LeafsConfig(LeafsConfig.ALL_CORES, LeafsConfig.ALL_CORES, 16, 1, 1, LeafsConfig.defaults().debug(), LeafsConfig.defaults().gameplay()));
+        LeafsConfig defaults = LeafsConfig.defaults();
+        regions = new LevelRegions(new LeafsConfig(LeafsConfig.ALL_CORES, LeafsConfig.ALL_CORES, 16, 1, 1, false, defaults.debug(), defaults.gameplay()));
     }
 
     @Test
@@ -171,8 +172,8 @@ class LevelRegionsTest {
         });
         RegionTickScheduler scheduler = new RegionTickScheduler(new TickEpochs(1, () -> { }), false, watchdog, (_, _) -> {
         });
-        regions.activate("leafs:test", scheduler, () -> 50_000_000L, () -> new RegionWorldData(new RegionTime(0L, TickState.INITIAL), RandomSource.create(0L), null, new PathTypeCache()),
-            null);
+        regions.activate("leafs:test", scheduler, () -> 50_000_000L,
+            () -> new RegionWorldData(new RegionTime(0L, TickState.INITIAL), RandomSource.create(0L), null, new PathTypeCache()), null);
     }
 
     private void settle() {

@@ -18,8 +18,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -34,7 +36,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ExtendWith(MinecraftBootstrap.class)
 class RegionBorrowTest {
-    private final LevelRegions regions = new LevelRegions(new LeafsConfig(LeafsConfig.ALL_CORES, LeafsConfig.ALL_CORES, 16, 1, 1, LeafsConfig.defaults().debug(), LeafsConfig.defaults().gameplay()));
+    private final LevelRegions regions = new LevelRegions(
+        new LeafsConfig(LeafsConfig.ALL_CORES, LeafsConfig.ALL_CORES, 16, 1, 1, false, LeafsConfig.defaults().debug(), LeafsConfig.defaults().gameplay()));
 
     @AfterEach
     void exitBorrow() {
@@ -62,6 +65,36 @@ class RegionBorrowTest {
         assertNull(regions.tickerAt(0, 0));
         assertTrue(region.tryMarkTicking());
         region.markNotTicking();
+    }
+
+    @Test
+    void aRegionRefusedDuringABorrowTicksAtItsReleaseWithoutAServerTick() {
+        simulated(regions, 0, 0);
+        Region<RegionTickData> region = regions.regionizer().regionAt(0, 0);
+        LeafsWatchdog watchdog = new LeafsWatchdog(Duration.ofSeconds(60).toNanos(), () -> 0L, _ -> Map.of(), _ -> { }, _ -> { });
+        RegionTickScheduler scheduler = new RegionTickScheduler(new TickEpochs(1, () -> { }), false, watchdog, (_, _) -> { });
+        scheduler.start();
+        CountDownLatch refused = new CountDownLatch(1);
+        CountDownLatch ticked = new CountDownLatch(1);
+        TestTickHandle handle = new TestTickHandle(1, region::tryMarkTicking, () -> {
+            region.markNotTicking();
+            ticked.countDown();
+        }, start -> {
+            region.whenStartable(start);
+            refused.countDown();
+        });
+
+        RegionBorrow borrow = RegionBorrow.enter();
+        borrow.borrow(regions, 0, 0);
+        scheduler.schedule(handle);
+        TestThreads.await(refused);
+        assertEquals(1, ticked.getCount(), "a borrowed region never ticks");
+
+        borrow.releaseAll();
+        TestThreads.await(ticked);
+        handle.cancel();
+        scheduler.shutdown(false, new OwnWork(() -> false));
+        assertEquals(1, handle.stages().missedStarts());
     }
 
     @Test
@@ -183,7 +216,7 @@ class RegionBorrowTest {
         RegionTickData data = new RegionTickData(owners::get);
         ChunkFixtures.TestRegions ticked = new ChunkFixtures.TestRegions(data.inbox());
         ticked.tickOn(Thread.currentThread());
-        owners.set(ChunkFixtures.owners(pool, ticked, (_, _, _) -> false, new GlobalScheduler(Runnable::run), _ -> 0));
+        owners.set(ChunkFixtures.owners(pool, ticked, (_, _, _) -> false, new GlobalScheduler(Runnable::run, () -> { }), _ -> 0));
         List<String> ran = new ArrayList<>();
         data.inbox().post(0, 0, Work.CHUNK, () -> ran.add("queued before the claim"));
         AtomicReference<ChunkClaim> claim = new AtomicReference<>();

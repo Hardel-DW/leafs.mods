@@ -26,7 +26,16 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.ToIntFunction;
 
-public record LeafsConfig(int regionThreads, int chunkThreads, int sectionSize, int regionMergeDistance, int regionBufferDistance, Debug debug, Gameplay gameplay) {
+public record LeafsConfig(
+    int regionThreads,
+    int chunkThreads,
+    int sectionSize,
+    int regionMergeDistance,
+    int regionBufferDistance,
+    boolean sharedCollections,
+    Debug debug,
+    Gameplay gameplay
+) {
     public static final int ALL_CORES = -1;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static Path file;
@@ -143,6 +152,7 @@ public record LeafsConfig(int regionThreads, int chunkThreads, int sectionSize, 
         SECTION_SIZE.lenientOptionalFieldOf(Setting.SECTION_SIZE.key(), 2).forGetter(LeafsConfig::sectionSize),
         Codec.intRange(1, 8).lenientOptionalFieldOf(Setting.REGION_MERGE_DISTANCE.key(), 1).forGetter(LeafsConfig::regionMergeDistance),
         Codec.intRange(1, 8).lenientOptionalFieldOf(Setting.REGION_BUFFER_DISTANCE.key(), 1).forGetter(LeafsConfig::regionBufferDistance),
+        Codec.BOOL.lenientOptionalFieldOf(LeafsPreLaunch.SHARED_COLLECTIONS_KEY, false).forGetter(LeafsConfig::sharedCollections),
         DEBUG.codec().lenientOptionalFieldOf("debug", defaultsOf(DEBUG.codec())).forGetter(LeafsConfig::debug),
         GAMEPLAY.codec().lenientOptionalFieldOf("gameplay", defaultsOf(GAMEPLAY.codec())).forGetter(LeafsConfig::gameplay)
     ).apply(builder, LeafsConfig::new));

@@ -91,6 +91,10 @@ fabricApi {
 	}
 }
 
+loom.runs.named('gameTest') {
+	vmArg '-Dleafs.sharedCollections=true'
+}
+
 test {
 	useJUnitPlatform()
 }
