@@ -1,12 +1,13 @@
 package fr.hardel.leafs;
 
-import fr.hardel.leafs.chunk.LeafsTicketTypes;
+import fr.hardel.leafs.chunk.holder.Demands;
 import fr.hardel.leafs.command.LeafsCommand;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -20,7 +21,7 @@ public final class Leafs implements ModInitializer {
         LeafsConfig.register(loader.getConfigDir(), loader.getGameDir());
         LeafsConfig config = LeafsConfig.get();
         LOGGER.info("Leafs initialised - {} region workers, {} chunk workers, {}x{}-chunk sections", config.effectiveRegionThreads(), config.effectiveChunkThreads(), config.sectionSize(), config.sectionSize());
-        Registry.register(BuiltInRegistries.TICKET_TYPE, LeafsTicketTypes.DEMAND, LeafsTicketTypes.demand);
+        Registry.register(BuiltInRegistries.TICKET_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "demand"), Demands.TYPE);
         CommandRegistrationCallback.EVENT.register((dispatcher, _, _) -> dispatcher.register(LeafsCommand.node()));
     }
 }

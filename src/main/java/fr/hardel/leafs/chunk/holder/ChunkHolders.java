@@ -1,6 +1,5 @@
 package fr.hardel.leafs.chunk.holder;
 
-import fr.hardel.leafs.chunk.LeafsTicketTypes;
 import fr.hardel.leafs.chunk.owner.ChunkOwners;
 import fr.hardel.leafs.chunk.owner.Work;
 import fr.hardel.leafs.chunk.pool.ChunkNeed;
@@ -61,7 +60,7 @@ public final class ChunkHolders {
         this.owners = owners;
         this.placement = placement;
         this.tickets = tickets;
-        this.demands = new Demands(tickets, LeafsTicketTypes.demand);
+        this.demands = new Demands(tickets);
         this.steps = steps;
         this.loads = metrics.chunkLoads();
         this.unloads = metrics.chunkUnloads();

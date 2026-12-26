@@ -2,7 +2,6 @@ package fr.hardel.leafs.chunk.holder;
 
 import fr.hardel.MinecraftBootstrap;
 import net.minecraft.server.level.ChunkLevel;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.TicketStorage;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -19,7 +18,7 @@ class DemandsTest {
     private static final int FULL = ChunkLevel.byStatus(ChunkStatus.FULL);
 
     private final TicketStorage storage = new TicketStorage();
-    private final Demands demands = new Demands(storage, TicketType.PLAYER_LOADING);
+    private final Demands demands = new Demands(storage);
 
     @Test
     void theTicketLeavesWithTheLastWaiter() {
