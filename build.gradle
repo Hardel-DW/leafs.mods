@@ -33,9 +33,8 @@ tasks.withType(AbstractArchiveTask).configureEach {
 
 configurations {
 	mods
-	compileOnly.extendsFrom(mods)
 	localRuntime.extendsFrom(mods)
-	testImplementation.extendsFrom(mods)
+	testRuntimeOnly.extendsFrom(mods)
 }
 
 dependencies {

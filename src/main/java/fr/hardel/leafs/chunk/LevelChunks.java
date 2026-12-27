@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.TicketStorage;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -120,6 +121,10 @@ public final class LevelChunks {
 
     public GenerationSteps steps() {
         return steps;
+    }
+
+    public void light(int chunkX, int chunkZ, int radius, Runnable work) {
+        placement.onPool(ChunkTask.Kind.LIGHT, ChunkStatus.LIGHT, chunkX, chunkZ, radius, work);
     }
 
     public CompletableFuture<ChunkAccess> promote(ChunkPos pos, Supplier<ChunkAccess> build) {
