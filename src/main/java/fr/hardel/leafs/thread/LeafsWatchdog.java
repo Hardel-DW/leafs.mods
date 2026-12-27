@@ -1,6 +1,6 @@
 package fr.hardel.leafs.thread;
 
-import fr.hardel.leafs.tick.TickHandle;
+import fr.hardel.leafs.tick.RegionTicker;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -15,7 +15,7 @@ public final class LeafsWatchdog {
     private final LongFunction<Map<Thread, String>> stalledWaits;
     private final Consumer<String> reporter;
     private final Consumer<Stall> killer;
-    private final ConcurrentHashMap<TickHandle, RunningTick> running = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<RegionTicker, RunningTick> running = new ConcurrentHashMap<>();
     private final Map<Thread, Long> reportedWaits = new HashMap<>();
     private final Thread thread = new Thread(this::watch, "Leafs Watchdog");
 
@@ -38,12 +38,12 @@ public final class LeafsWatchdog {
         thread.interrupt();
     }
 
-    public void beginTick(TickHandle handle) {
-        running.put(handle, new RunningTick(Thread.currentThread(), System.nanoTime()));
+    public void beginTick(RegionTicker ticker) {
+        running.put(ticker, new RunningTick(Thread.currentThread(), System.nanoTime()));
     }
 
-    public void endTick(TickHandle handle) {
-        running.remove(handle);
+    public void endTick(RegionTicker ticker) {
+        running.remove(ticker);
     }
 
     private void watch() {
@@ -96,12 +96,12 @@ public final class LeafsWatchdog {
         });
     }
 
-    private String headerLine(TickHandle handle, RunningTick tick, long now) {
-        return "Region tick stalled for %ss: region #%s in %s, tick %s, thread '%s'".formatted((now - tick.startNanos) / 1_000_000_000L, handle.id(), handle.dimension(), handle.currentTick(), tick.thread.getName());
+    private String headerLine(RegionTicker ticker, RunningTick tick, long now) {
+        return "Region tick stalled for %ss: region #%s in %s, tick %s, thread '%s'".formatted((now - tick.startNanos) / 1_000_000_000L, ticker.id(), ticker.dimension(), ticker.worldData().time().currentTick(), tick.thread.getName());
     }
 
-    private String describeStall(TickHandle handle, RunningTick tick, long now) {
-        StringBuilder message = new StringBuilder(headerLine(handle, tick, now));
+    private String describeStall(RegionTicker ticker, RunningTick tick, long now) {
+        StringBuilder message = new StringBuilder(headerLine(ticker, tick, now));
         String waiting = ThreadWaits.describe(tick.thread);
         if (waiting != null) {
             message.append(System.lineSeparator()).append('	').append(waiting);

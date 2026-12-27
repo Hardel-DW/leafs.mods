@@ -11,8 +11,6 @@ import fr.hardel.leafs.chunk.LevelChunks;
 import fr.hardel.leafs.thread.GameThreads;
 import fr.hardel.leafs.tick.LevelRegions;
 import fr.hardel.leafs.tick.RegionBorrow;
-import fr.hardel.leafs.tick.RegionTickBody;
-import fr.hardel.leafs.tick.TickingManager;
 import fr.hardel.leafs.tick.WorldTickContext;
 import fr.hardel.leafs.tick.metrics.TickStages;
 import net.minecraft.server.level.ChunkHolder;
@@ -160,19 +158,19 @@ public abstract class ServerChunkCacheMixin {
 
     @Inject(method = "tick(Ljava/util/function/BooleanSupplier;Z)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerChunkCache;runDistanceManagerUpdates()Z", shift = At.Shift.AFTER), require = 0)
     private void leafs$markPurgeStage(CallbackInfo callbackInfo) {
-        TickingManager.of(this.level.getServer()).markSerial(this.level, TickStages.serialPurge);
+        LevelRegions.of(this.level).stages().mark(TickStages.serialPurge);
     }
 
     @WrapOperation(method = "tickChunks()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerChunkCache;tickChunks(Lnet/minecraft/util/profiling/ProfilerFiller;)V"))
     private void leafs$serialChunkTickRemainder(ServerChunkCache instance, ProfilerFiller profiler, Operation<Void> original) {
-        RegionTickBody body = LevelRegions.of(this.level).body();
-        if (body == null) {
+        LevelRegions regions = LevelRegions.of(this.level);
+        if (!regions.live()) {
             original.call(instance, profiler);
             return;
         }
 
-        body.tickSerial(this.spawnEnemies);
-        TickingManager.of(this.level.getServer()).markSerial(this.level, TickStages.serialView);
+        regions.tickSpawners(this.spawnEnemies);
+        regions.stages().mark(TickStages.serialView);
     }
 
     @WrapOperation(method = "tickChunks()V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerChunkCache;broadcastChangedChunks(Lnet/minecraft/util/profiling/ProfilerFiller;)V"))

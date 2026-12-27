@@ -5,7 +5,6 @@ import fr.hardel.TestThreads;
 import fr.hardel.leafs.chunk.ChunkFixtures;
 import fr.hardel.leafs.chunk.pool.ChunkPlacement;
 import fr.hardel.leafs.chunk.pool.ChunkPool;
-import fr.hardel.leafs.thread.GlobalScheduler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ExtendWith(MinecraftBootstrap.class)
 class ChunkOwnersTest {
     private final ChunkPool pool = ChunkFixtures.pool(1);
-    private final GlobalScheduler server = new GlobalScheduler(Runnable::run, () -> { });
+    private final ChunkFixtures.ServerQueue server = new ChunkFixtures.ServerQueue();
     private final RegionInbox inbox = new RegionInbox();
     private final List<String> ran = new CopyOnWriteArrayList<>();
     private final List<String> taken = new CopyOnWriteArrayList<>();

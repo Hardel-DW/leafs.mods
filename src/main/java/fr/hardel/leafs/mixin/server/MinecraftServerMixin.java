@@ -56,12 +56,8 @@ public abstract class MinecraftServerMixin implements MinecraftServerAccess {
 
     @WrapOperation(method = "runServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;processPacketsAndTick(Z)V"))
     private void leafs$lockDuringTheTick(MinecraftServer server, boolean sprinting, Operation<Void> original) {
-        leafs$ticking.throwRegionCrash();
         int before = server.getTickCount();
-        TickEpochs epochs = leafs$ticking.scheduler().epochs();
-        epochs.openServer();
-        RegionBorrow.hold(_ -> original.call(server, sprinting));
-        epochs.closeServer();
+        leafs$ticking.scheduler().epochs().during(TickEpochs.SERVER, () -> RegionBorrow.hold(_ -> original.call(server, sprinting)));
         leafs$ticking.endServerTick(server.getTickCount() != before);
     }
 
@@ -83,10 +79,8 @@ public abstract class MinecraftServerMixin implements MinecraftServerAccess {
     }
 
     @Inject(method = {"tickChildren", "tickServer"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;tickConnection()V"))
-    private void leafs$drainGlobalTasks(CallbackInfo callbackInfo) {
+    private void leafs$markLevelsStage(CallbackInfo callbackInfo) {
         leafs$globalStages().mark(TickStages.globalLevels);
-        leafs$ticking.globalScheduler().drain();
-        leafs$globalStages().mark(TickStages.globalDrain);
     }
 
     @Inject(method = {"tickChildren", "tickServer"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;tickConnection()V", shift = At.Shift.AFTER), require = 0)

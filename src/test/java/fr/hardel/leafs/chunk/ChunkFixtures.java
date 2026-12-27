@@ -5,9 +5,12 @@ import fr.hardel.leafs.chunk.owner.RegionInbox;
 import fr.hardel.leafs.chunk.pool.ChunkPlacement;
 import fr.hardel.leafs.chunk.pool.ChunkPool;
 import fr.hardel.leafs.chunk.pool.Urgency;
-import fr.hardel.leafs.thread.GlobalScheduler;
 import net.minecraft.nbt.CompoundTag;
 import org.jspecify.annotations.Nullable;
+
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.Executor;
 
 public final class ChunkFixtures {
     public static final class TestRegions implements ChunkOwners.Regions {
@@ -51,13 +54,31 @@ public final class ChunkFixtures {
         }
     }
 
+    public static final class ServerQueue implements Executor {
+        private final Queue<Runnable> tasks = new ConcurrentLinkedQueue<>();
+
+        @Override
+        public void execute(Runnable task) {
+            tasks.add(task);
+        }
+
+        public boolean drain() {
+            boolean ran = !tasks.isEmpty();
+            for (Runnable task = tasks.poll(); task != null; task = tasks.poll()) {
+                task.run();
+            }
+
+            return ran;
+        }
+    }
+
     private ChunkFixtures() {}
 
     public static ChunkPool pool(int threads) {
         return new ChunkPool(threads, ChunkPool.PRIORITIES, (_, _) -> { });
     }
 
-    public static ChunkOwners owners(ChunkPool pool, ChunkOwners.Regions regions, ChunkOwners.Taker taker, GlobalScheduler server, Urgency urgency) {
+    public static ChunkOwners owners(ChunkPool pool, ChunkOwners.Regions regions, ChunkOwners.Taker taker, Executor server, Urgency urgency) {
         return new ChunkOwners(pool, new ChunkPlacement(pool, 0, urgency), regions, Thread.currentThread(), Runnable::run, taker, server);
     }
 

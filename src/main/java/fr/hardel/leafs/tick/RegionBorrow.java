@@ -26,7 +26,7 @@ public final class RegionBorrow {
     private static final ThreadLocal<RegionBorrow> CURRENT = new ThreadLocal<>();
     private static final long WAIT_NANOS = 50_000L;
 
-    private final Set<Region<RegionTickData>> held = new LinkedHashSet<>();
+    private final Set<Region<RegionTicker>> held = new LinkedHashSet<>();
     private final Map<LevelRegions, Long2ObjectOpenHashMap<ChunkClaim>> heldChunks = new LinkedHashMap<>();
     private final List<Runnable> releases = new ArrayList<>();
 
@@ -90,7 +90,7 @@ public final class RegionBorrow {
     public void borrow(LevelRegions regions, int chunkX, int chunkZ) {
         boolean serverThread = serverThread(regions);
         while (true) {
-            Region<RegionTickData> region = regions.regionizer().regionAt(chunkX, chunkZ);
+            Region<RegionTicker> region = regions.regionizer().regionAt(chunkX, chunkZ);
             if (region == null) {
                 if (tryBorrowChunk(regions, chunkX, chunkZ) || !serverThread) {
                     return;
@@ -119,13 +119,13 @@ public final class RegionBorrow {
 
     private boolean takeEveryRegion(LevelRegions regions) {
         int before = held.size();
-        for (Region<RegionTickData> region : regions.regionizer().regionsView()) {
+        for (Region<RegionTicker> region : regions.regionizer().regionsView()) {
             if (region.tryHold()) {
                 held.add(region);
             }
         }
 
-        for (Region<RegionTickData> region : regions.regionizer().regionsView()) {
+        for (Region<RegionTicker> region : regions.regionizer().regionsView()) {
             take(regions, region);
         }
 
@@ -136,29 +136,33 @@ public final class RegionBorrow {
         return !regions.live() || GameThreads.isServer();
     }
 
-    private boolean take(LevelRegions regions, Region<RegionTickData> region) {
+    private boolean take(LevelRegions regions, Region<RegionTicker> region) {
         if (held.contains(region)) {
             return true;
         }
 
         region.askHold();
         try {
-            while (region.state() != RegionState.DEAD) {
-                if (held.contains(region) || region.tryHold()) {
-                    held.add(region);
-                    return true;
-                }
-
-                awaitTick(regions, region);
-            }
-
-            return false;
+            return takeOnceIdle(regions, region);
         } finally {
             region.holdAnswered();
         }
     }
 
-    private void awaitTick(LevelRegions regions, Region<RegionTickData> region) {
+    private boolean takeOnceIdle(LevelRegions regions, Region<RegionTicker> region) {
+        while (!held.contains(region) && !region.tryHold()) {
+            if (region.state() == RegionState.DEAD) {
+                return false;
+            }
+
+            awaitTick(regions, region);
+        }
+
+        held.add(region);
+        return true;
+    }
+
+    private void awaitTick(LevelRegions regions, Region<RegionTicker> region) {
         if (!regions.live()) {
             LockSupport.parkNanos(WAIT_NANOS);
             return;
@@ -193,7 +197,7 @@ public final class RegionBorrow {
     }
 
     public void releaseAll() {
-        for (Region<RegionTickData> region : held) {
+        for (Region<RegionTicker> region : held) {
             region.markNotTicking();
         }
 
@@ -210,7 +214,7 @@ public final class RegionBorrow {
 
     public boolean pollInboxes() {
         boolean worked = false;
-        for (Region<RegionTickData> region : List.copyOf(held)) {
+        for (Region<RegionTicker> region : List.copyOf(held)) {
             worked |= region.data().inbox().pollChunkWork();
         }
 

@@ -3,9 +3,8 @@ package fr.hardel.leafs.world;
 import fr.hardel.leafs.LeafsConfig;
 import fr.hardel.leafs.region.Region;
 import fr.hardel.leafs.tick.LevelRegions;
-import fr.hardel.leafs.tick.RegionTickData;
+import fr.hardel.leafs.tick.RegionTicker;
 import fr.hardel.leafs.tick.RegionWorldData;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.MobCategory;
 
 import java.util.ArrayList;
@@ -18,9 +17,9 @@ public final class MobCaps {
     private final LevelRegions regions;
     private volatile MobCensus levelCensus = MobCensus.EMPTY;
 
-    public MobCaps(ServerLevel level) {
+    public MobCaps(LevelRegions regions) {
         this.gameplay = LeafsConfig.get().gameplay();
-        this.regions = LevelRegions.of(level);
+        this.regions = regions;
     }
 
     public List<MobCategory> spawnable(RegionWorldData worldData, boolean spawnEnemies, boolean spawnPersistent) {
@@ -42,7 +41,7 @@ public final class MobCaps {
 
         int spawnableChunks = 0;
         int[] counts = new int[MobCategory.values().length];
-        for (Region<RegionTickData> region : regions.regionizer().regionsView()) {
+        for (Region<RegionTicker> region : regions.regionizer().regionsView()) {
             MobCensus census = region.data().worldData().census();
             spawnableChunks += census.spawnableChunks();
             for (int index = 0; index < counts.length; index++) {

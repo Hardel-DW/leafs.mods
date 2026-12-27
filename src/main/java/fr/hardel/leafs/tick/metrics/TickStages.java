@@ -20,7 +20,6 @@ public final class TickStages {
     public record TickStage(TickFamily family, int index, Identifier id) {}
     private static final Map<TickFamily, List<TickStage>> declared = new EnumMap<>(TickFamily.class);
     public static final TickStage globalLevels = create(TickFamily.GLOBAL, "levels");
-    public static final TickStage globalDrain = create(TickFamily.GLOBAL, "drain");
     public static final TickStage globalConnections = create(TickFamily.GLOBAL, "connections");
     public static final TickStage globalPlayers = create(TickFamily.GLOBAL, "players");
     public static final TickStage globalAutosave = create(TickFamily.GLOBAL, "autosave");

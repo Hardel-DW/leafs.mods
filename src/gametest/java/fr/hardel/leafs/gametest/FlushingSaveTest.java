@@ -1,10 +1,10 @@
 package fr.hardel.leafs.gametest;
 
 import fr.hardel.leafs.chunk.LevelChunks;
+import fr.hardel.leafs.chunk.owner.Work;
 import fr.hardel.leafs.chunk.pool.ChunkPool;
 import fr.hardel.leafs.chunk.storage.ChunkWrites;
 import fr.hardel.leafs.gametest.mixin.GameTestHelperAccessor;
-import fr.hardel.leafs.tick.TickingManager;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -59,7 +59,7 @@ public final class FlushingSaveTest {
             .thenExecute(() -> busy.set(HeldPool.untilTheEndOf(helper, LevelChunks.of(level).pool())))
             .thenWaitUntil(() -> helper.assertTrue(busy.get().holdsEveryWorker(), "every chunk worker is busy"))
             .thenExecute(() -> {
-                TickingManager.of(level.getServer()).globalScheduler().run(busy.get()::release);
+                LevelChunks.of(level).owners().later(corner.x(), corner.z(), Work.CHUNK, busy.get()::release);
                 source.save(true);
                 queued.set(square.stream().filter(pos -> writes.pending(pos) != null).count());
                 square.forEach(pos -> written.add(source.chunkMap.worker.loadAsync(pos)));

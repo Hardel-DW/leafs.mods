@@ -105,6 +105,19 @@ class RegionTimeTest {
     }
 
     @Test
+    void aMergeNeverTurnsTheGameTimeBackNorMovesTheScheduledTicks() {
+        RegionTime late = new RegionTime(100L, TickState.INITIAL);
+        RegionTime early = new RegionTime(250L, TickState.INITIAL);
+
+        late.join(early);
+        early.join(late);
+
+        assertEquals(250L, late.gameTime());
+        assertEquals(100L, late.currentTick());
+        assertEquals(250L, early.gameTime());
+    }
+
+    @Test
     void ticksTakenIntoAnotherTimeKeepEachDelay() {
         BlockPos pos = new BlockPos(3, 64, 3);
         RegionTime from = new RegionTime(100L, TickState.INITIAL);

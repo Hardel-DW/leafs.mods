@@ -15,7 +15,6 @@ import fr.hardel.leafs.region.Region;
 import fr.hardel.leafs.tick.metrics.StageTimings;
 import fr.hardel.leafs.tick.metrics.TickStages;
 import fr.hardel.leafs.world.ChunkBlockEvents;
-import fr.hardel.leafs.world.MobCaps;
 import fr.hardel.leafs.world.MobCensus;
 import net.minecraft.network.protocol.game.ClientboundBlockEventPacket;
 import net.minecraft.server.level.ChunkMap;
@@ -44,27 +43,54 @@ public final class RegionTickBody {
 
     private final ServerLevel level;
     private final ChunkSaves saves;
-    private final MobCaps mobCaps;
 
     public RegionTickBody(ServerLevel level) {
         this.level = level;
         this.saves = new ChunkSaves(level);
-        this.mobCaps = new MobCaps(level);
     }
 
-    public ServerLevel level() {
-        return level;
+    RegionTicker ticker(Region<RegionTicker> region) {
+        TickingManager ticking = TickingManager.of(level.getServer());
+        LevelRegions regions = LevelRegions.of(level);
+        RegionTime time = new RegionTime(level.getLevelData().getGameTime(), ticking.state());
+        return new RegionTicker(region, regions.dimension(), RegionWorldData.regional(level, time), LevelChunks.of(level).owners().regionInbox(), ticking::nanosPerTick, this::tick);
     }
 
-    public void tick(Region<RegionTickData> region, RegionWorldData worldData, StageTimings stages, LevelRegions regions, long tasksDeadlineNanos, long tickDeadlineNanos) {
-        RegionInbox inbox = region.data().inbox();
+    private void tick(RegionTicker ticker) {
+        WorldTickContext context = WorldTickContext.enter(level, ticker.region(), ticker.worldData());
+        try {
+            if (TickingManager.of(level.getServer()).state().paused()) {
+                ticker.inbox().drain();
+                return;
+            }
+
+            tickTimed(ticker);
+        } finally {
+            context.exit();
+        }
+    }
+
+    private void tickTimed(RegionTicker ticker) {
+        long beganNanos = System.nanoTime();
+        ticker.stages().recordLag(ticker.lateNanos(beganNanos));
+        ticker.stages().beginTick(beganNanos);
+        tickWorld(ticker, beganNanos + ticker.restedNanos(), beganNanos + level.tickRateManager().nanosecondsPerTick());
+        ticker.countContent();
+        ticker.stages().endTick(System.nanoTime());
+    }
+
+    private void tickWorld(RegionTicker ticker, long tasksDeadlineNanos, long tickDeadlineNanos) {
+        LevelRegions regions = LevelRegions.of(level);
+        RegionWorldData worldData = ticker.worldData();
+        StageTimings stages = ticker.stages();
+        RegionInbox inbox = ticker.inbox();
         inbox.drain(shareOf(tasksDeadlineNanos, 1));
         stages.mark(TickStages.regionTasks);
         LevelChunks chunks = LevelChunks.of(level);
         chunks.timeouts().purge(chunk -> regions.tickerAt(ChunkPos.getX(chunk), ChunkPos.getZ(chunk)) == Thread.currentThread());
         RegionTime time = worldData.time();
         RegionChunks owned = worldData.chunks();
-        owned.refresh(region, level, time);
+        owned.refresh(ticker.region(), level, time);
         stages.mark(TickStages.regionTickets);
         RegionEntities entities = worldData.entities();
         entities.refresh(level, owned.entitySections());
@@ -128,14 +154,6 @@ public final class RegionTickBody {
         return now + Math.max((intakeDeadlineNanos - now) / jobsLeft, level.tickRateManager().nanosecondsPerTick() / 100);
     }
 
-    public void tickSerial(boolean spawnEnemies) {
-        mobCaps.sumLevel();
-        LevelChunks.of(level).sweep().soon();
-        if (level.getGameRules().get(GameRules.SPAWN_MOBS)) {
-            level.tickCustomSpawners(spawnEnemies);
-        }
-    }
-
     private void tickChunks(RegionChunks chunks, RegionWorldData worldData, PlayerView view, StageTimings stages) {
         ServerChunkCache chunkSource = level.getChunkSource();
         ChunkMap chunkMap = chunkSource.chunkMap;
@@ -147,7 +165,7 @@ public final class RegionTickBody {
         NaturalSpawner.SpawnState state = NaturalSpawner.createState(spawnableChunks, level, chunkSource::getFullChunk, new LocalMobCapCalculator(chunkMap));
         worldData.publishCensus(MobCensus.of(state));
         List<MobCategory> categories = level.getGameRules().get(GameRules.SPAWN_MOBS)
-            ? mobCaps.spawnable(worldData, chunkSource.spawnEnemies, gameTime % PERSISTENT_SPAWN_PERIOD == 0L)
+            ? LevelRegions.of(level).mobCaps().spawnable(worldData, chunkSource.spawnEnemies, gameTime % PERSISTENT_SPAWN_PERIOD == 0L)
             : List.of();
 
         stages.mark(TickStages.regionSpawnCensus);

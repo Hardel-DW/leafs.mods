@@ -6,7 +6,6 @@ import fr.hardel.leafs.chunk.owner.ChunkClaim;
 import fr.hardel.leafs.chunk.owner.ChunkOwners;
 import fr.hardel.leafs.chunk.owner.RegionInbox;
 import fr.hardel.leafs.chunk.pool.ChunkPool;
-import fr.hardel.leafs.thread.GlobalScheduler;
 import fr.hardel.leafs.tick.RegionTime;
 import fr.hardel.leafs.tick.RegionWorldData;
 import fr.hardel.leafs.tick.TickState;
@@ -35,7 +34,7 @@ class RoutingNeighborUpdaterTest {
     private final RegionInbox inbox = new RegionInbox();
     private final ChunkFixtures.TestRegions regions = new ChunkFixtures.TestRegions(inbox);
     private final ChunkOwners owners = ChunkFixtures.owners(pool, regions, (x, z, task) -> { task.run(); return true; },
-        new GlobalScheduler(Runnable::run, () -> { }), _ -> 0);
+        Runnable::run, _ -> 0);
 
     private static final class RecordingUpdater extends CollectingNeighborUpdater {
         final List<String> calls = new ArrayList<>();

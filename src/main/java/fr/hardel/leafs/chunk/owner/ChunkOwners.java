@@ -5,7 +5,6 @@ import fr.hardel.leafs.chunk.pool.ChunkPlacement;
 import fr.hardel.leafs.chunk.pool.ChunkPool;
 import fr.hardel.leafs.chunk.pool.ChunkTask;
 import fr.hardel.leafs.thread.GameThreads;
-import fr.hardel.leafs.thread.GlobalScheduler;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import org.jspecify.annotations.Nullable;
@@ -35,10 +34,10 @@ public final class ChunkOwners implements Router {
     private final Thread serverThread;
     private final Executor serial;
     private final Taker taker;
-    private final GlobalScheduler server;
+    private final Executor server;
     private final ConcurrentLong2ObjectMap<ChunkClaim> borrowed = new ConcurrentLong2ObjectMap<>();
 
-    public ChunkOwners(ChunkPool pool, ChunkPlacement placement, Regions regions, Thread serverThread, Executor serial, Taker taker, GlobalScheduler server) {
+    public ChunkOwners(ChunkPool pool, ChunkPlacement placement, Regions regions, Thread serverThread, Executor serial, Taker taker, Executor server) {
         this.pool = pool;
         this.placement = placement;
         this.regions = regions;
@@ -75,7 +74,7 @@ public final class ChunkOwners implements Router {
             }
 
             if (GameThreads.isChunkWorker()) {
-                server.run(() -> submit(chunkX, chunkZ, work, task));
+                server.execute(() -> submit(chunkX, chunkZ, work, task));
                 return false;
             }
 
@@ -115,7 +114,7 @@ public final class ChunkOwners implements Router {
             return;
         }
 
-        server.run(() -> submit(chunkX, chunkZ, work, task));
+        server.execute(() -> submit(chunkX, chunkZ, work, task));
     }
 
     private void onPool(int chunkX, int chunkZ, Runnable task) {
@@ -165,6 +164,10 @@ public final class ChunkOwners implements Router {
         GameThreads.releasedChunk();
         regions.chunkChanged(chunkX, chunkZ);
         resubmit(claim.mail());
+    }
+
+    public RegionInbox regionInbox() {
+        return new RegionInbox(posted -> holds(posted.chunkX(), posted.chunkZ()), posted -> submit(posted.chunkX(), posted.chunkZ(), posted.work(), posted.task()));
     }
 
     public void abandon(RegionInbox inbox) {

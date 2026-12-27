@@ -1,7 +1,7 @@
 package fr.hardel.leafs.thread;
 
 import fr.hardel.leafs.LeafsConfig;
-import fr.hardel.leafs.tick.TestTickHandle;
+import fr.hardel.leafs.tick.TestTickers;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -30,13 +30,13 @@ class LeafsWatchdogTest {
     @Test
     void aStalledTickIsReportedWithItsRegionAndStack() {
         LeafsWatchdog watchdog = watchdog(WARN, KILL_DISABLED);
-        watchdog.beginTick(new TestTickHandle(7, () -> { }));
+        watchdog.beginTick(TestTickers.ticking(() -> { }));
 
         watchdog.check(System.nanoTime() + WARN);
 
         assertEquals(1, reports.size());
         String report = reports.getFirst();
-        assertTrue(report.contains("region #7"));
+        assertTrue(report.contains("region #1"));
         assertTrue(report.contains("test:world"));
         assertTrue(report.contains(Thread.currentThread().getName()));
         assertTrue(report.contains("\tat "), "the report must include the stuck thread's stack");
@@ -56,7 +56,7 @@ class LeafsWatchdogTest {
     @Test
     void aTickPastTheKillThresholdRunsTheKillerOnce() {
         LeafsWatchdog watchdog = watchdog(WARN, KILL);
-        watchdog.beginTick(new TestTickHandle(9, () -> { }));
+        watchdog.beginTick(TestTickers.ticking(() -> { }));
         long now = System.nanoTime();
 
         watchdog.check(now + KILL);
@@ -64,7 +64,7 @@ class LeafsWatchdogTest {
 
         assertEquals(1, kills.size(), "the killer must run once per stall");
         LeafsWatchdog.Stall stall = kills.getFirst();
-        assertTrue(stall.summary().contains("region #9"));
+        assertTrue(stall.summary().contains("region #1"));
         assertSame(Thread.currentThread(), stall.thread(), "the killer must receive the stuck thread for the dump");
     }
 
@@ -72,7 +72,7 @@ class LeafsWatchdogTest {
     void aDisabledWarnStaysSilentAndStillKills() {
         LeafsConfig.Debug debug = new LeafsConfig.Debug(LeafsConfig.Debug.DISABLED, false, LeafsConfig.Debug.DISABLED);
         LeafsWatchdog watchdog = watchdog(debug.watchdogWarnNanos(), KILL);
-        watchdog.beginTick(new TestTickHandle(3, () -> { }));
+        watchdog.beginTick(TestTickers.ticking(() -> { }));
 
         watchdog.check(System.nanoTime() + KILL);
 

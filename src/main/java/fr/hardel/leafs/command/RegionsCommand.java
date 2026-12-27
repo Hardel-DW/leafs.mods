@@ -5,9 +5,7 @@ import fr.hardel.leafs.LeafsConfig;
 import fr.hardel.leafs.region.Region;
 import fr.hardel.leafs.region.RegionState;
 import fr.hardel.leafs.tick.LevelRegions;
-import fr.hardel.leafs.tick.LevelTickUnit;
-import fr.hardel.leafs.tick.RegionTickData;
-import fr.hardel.leafs.tick.RegionTickHandle;
+import fr.hardel.leafs.tick.RegionTicker;
 import fr.hardel.leafs.tick.TickingManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -15,11 +13,10 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -34,59 +31,42 @@ public final class RegionsCommand {
     }
 
     private static int overview(CommandSourceStack source) {
-        List<LevelTickUnit> units = sortedUnits(source);
+        List<LevelRegions> levels = TickingManager.of(source.getServer()).levels();
         long now = System.nanoTime();
-        double serverTps = units.isEmpty() ? 0 : units.getFirst().stages().sample(now).tps();
+        double serverTps = levels.isEmpty() ? 0 : levels.getFirst().stages().sample(now).tps();
         source.sendSuccess(() -> Component.empty()
             .append(Component.literal("Leafs ").withStyle(ChatFormatting.GREEN))
             .append(CommandText.gray("%d region workers, server thread ".formatted(LeafsConfig.get().effectiveRegionThreads())))
             .append(CommandText.tps(serverTps)), false);
 
-        for (LevelTickUnit unit : units) {
-            source.sendSuccess(() -> overviewLine(unit, now), false);
-        }
-
+        levels.forEach(regions -> source.sendSuccess(() -> overviewLine(regions, now), false));
         playerLine(source, now);
         source.sendSuccess(() -> Component.literal("/leafs regions <dimension> shows each region").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC), false);
-
-        return units.size();
+        return levels.size();
     }
 
-    private static Component overviewLine(LevelTickUnit unit, long now) {
-        List<Region<RegionTickData>> live = liveRegions(unit.regions());
+    private static Component overviewLine(LevelRegions regions, long now) {
+        List<RegionTicker> live = liveRegions(regions);
         MutableComponent line = Component.empty()
-            .append(Component.literal(Identifier.parse(unit.dimension()).toShortString()).withStyle(ChatFormatting.AQUA))
+            .append(dimension(regions.level()))
             .append(CommandText.stat("regions", live.size()))
-            .append(CommandText.stat("chunks", unit.chunkCount()))
-            .append(CommandText.stat("entities", unit.entityCount()))
-            .append(CommandText.stat("serial", CommandText.rate(unit.stages().sample(now))));
+            .append(CommandText.stat("chunks", regions.chunkCount()))
+            .append(CommandText.stat("entities", regions.entityCount()))
+            .append(CommandText.stat("serial", CommandText.rate(regions.stages().sample(now))));
 
-        RegionTickHandle slowest = null;
-        double slowestTps = Double.MAX_VALUE;
-        for (Region<RegionTickData> region : live) {
-            RegionTickHandle handle = region.data().handle();
-            if (handle != null && !handle.isCancelled()) {
-                double regionTps = handle.stages().sample(now).tps();
-                if (regionTps < slowestTps) {
-                    slowestTps = regionTps;
-                    slowest = handle;
-                }
-            }
-        }
-
-        if (slowest != null) {
-            line.append(CommandText.stat("slowest", CommandText.white("R#%s".formatted(slowest.id())))).append(CommandText.sep()).append(CommandText.tps(slowestTps));
-        }
+        live.stream().min(Comparator.comparingDouble(ticker -> ticker.stages().sample(now).tps())).ifPresent(slowest -> line
+            .append(CommandText.stat("slowest", CommandText.white("R#%s".formatted(slowest.id()))))
+            .append(CommandText.sep()).append(CommandText.tps(slowest.stages().sample(now).tps())));
 
         return line;
     }
 
     private static int detail(CommandSourceStack source, ServerLevel level) {
         LevelRegions regions = LevelRegions.of(level);
-        List<Region<RegionTickData>> live = liveRegions(regions);
+        List<RegionTicker> live = liveRegions(regions);
         long now = System.nanoTime();
         source.sendSuccess(() -> Component.empty()
-            .append(Component.literal(level.dimension().identifier().toShortString()).withStyle(ChatFormatting.AQUA))
+            .append(dimension(level))
             .append(CommandText.stat("regions", live.size()))
             .append(CommandText.stat("sections", regions.sections())).append(CommandText.gray(" (%d dead)".formatted(regions.deadSections())))
             .append(CommandText.stat("created", regions.created()))
@@ -95,80 +75,56 @@ public final class RegionsCommand {
             .append(CommandText.stat("split", regions.split())), false);
 
         ServerPlayer player = source.getPlayer();
-        Region<RegionTickData> playerRegion = player == null || player.level() != level ? null
-            : regions.regionizer().regionAt(player.chunkPosition().x(), player.chunkPosition().z());
-
-        for (Region<RegionTickData> region : live) {
-            MutableComponent line = Component.empty()
-                .append(CommandText.sep()).append(CommandText.white("R#%s".formatted(region.id())))
-                .append(CommandText.sep()).append(state(region.state()));
-            appendLoad(line, region, now);
-            if (region == playerRegion) {
-                line.append(CommandText.sep()).append(Component.literal("<- you").withStyle(ChatFormatting.GOLD));
-            }
-
-            source.sendSuccess(() -> line, false);
-        }
-
+        RegionTicker mine = player == null || player.level() != level ? null : tickerOf(player);
+        live.forEach(ticker -> source.sendSuccess(() -> detailLine(ticker, ticker == mine, now), false));
         return live.size();
     }
 
-    private static void appendLoad(MutableComponent line, Region<RegionTickData> region, long now) {
-        RegionTickHandle handle = region.data().handle();
-        if (handle == null || handle.isCancelled()) {
-            line.append(CommandText.stat("chunks", region.chunkCount()));
-            return;
-        }
+    private static Component detailLine(RegionTicker ticker, boolean mine, long now) {
+        MutableComponent line = Component.empty()
+            .append(CommandText.sep()).append(CommandText.white("R#%s".formatted(ticker.id())))
+            .append(CommandText.sep()).append(state(ticker.region().state()))
+            .append(CommandText.sep()).append(CommandText.rate(ticker.stages().sample(now)))
+            .append(CommandText.stat("chunks", ticker.chunkCount()))
+            .append(CommandText.stat("entities", ticker.entityCount()));
 
-        line.append(CommandText.sep()).append(CommandText.rate(handle.stages().sample(now)))
-            .append(CommandText.stat("chunks", handle.chunkCount()))
-            .append(CommandText.stat("entities", handle.entityCount()));
+        return mine ? line.append(CommandText.sep()).append(Component.literal("<- you").withStyle(ChatFormatting.GOLD)) : line;
     }
 
     private static void playerLine(CommandSourceStack source, long now) {
         ServerPlayer player = source.getPlayer();
-        if (player == null) {
-            return;
-        }
-
-        LevelRegions regions = LevelRegions.of(player.level());
-        Region<RegionTickData> region = regions.regionizer().regionAt(player.chunkPosition().x(), player.chunkPosition().z());
-        RegionTickHandle handle = region == null ? null : region.data().handle();
-        if (handle == null) {
+        RegionTicker ticker = player == null ? null : tickerOf(player);
+        if (ticker == null) {
             return;
         }
 
         source.sendSuccess(() -> Component.empty()
             .append(Component.literal("You ").withStyle(ChatFormatting.GOLD))
-            .append(CommandText.white("R#%s".formatted(handle.id())))
-            .append(CommandText.gray(" in ")).append(Component.literal(Identifier.parse(handle.dimension()).toShortString()).withStyle(ChatFormatting.AQUA))
-            .append(CommandText.sep()).append(CommandText.rate(handle.stages().sample(now))), false);
+            .append(CommandText.white("R#%s".formatted(ticker.id())))
+            .append(CommandText.gray(" in ")).append(dimension(player.level()))
+            .append(CommandText.sep()).append(CommandText.rate(ticker.stages().sample(now))), false);
     }
 
-    private static List<LevelTickUnit> sortedUnits(CommandSourceStack source) {
-        List<LevelTickUnit> units = new ArrayList<>(TickingManager.of(source.getServer()).units());
-        units.sort(Comparator.comparingLong(LevelTickUnit::id));
-
-        return units;
+    private static @Nullable RegionTicker tickerOf(ServerPlayer player) {
+        Region<RegionTicker> region = LevelRegions.of(player.level()).regionizer().regionAt(player.chunkPosition().x(), player.chunkPosition().z());
+        return region == null ? null : region.data();
     }
 
-    private static List<Region<RegionTickData>> liveRegions(LevelRegions regions) {
-        List<Region<RegionTickData>> live = new ArrayList<>(regions.regionizer().regionsView());
-        live.removeIf(region -> region.state() == RegionState.DEAD);
-        live.sort(Comparator.comparingLong(Region::id));
+    private static List<RegionTicker> liveRegions(LevelRegions regions) {
+        return regions.regionizer().regionsView().stream().map(Region::data).filter(RegionTicker::alive).sorted(Comparator.comparingLong(RegionTicker::id)).toList();
+    }
 
-        return live;
+    private static Component dimension(ServerLevel level) {
+        return Component.literal(level.dimension().identifier().toShortString()).withStyle(ChatFormatting.AQUA);
     }
 
     private static Component state(RegionState value) {
         ChatFormatting color = switch (value) {
             case TICKING -> ChatFormatting.AQUA;
             case READY -> ChatFormatting.GREEN;
-            case TRANSIENT -> ChatFormatting.YELLOW;
             case DEAD -> ChatFormatting.DARK_RED;
         };
 
         return Component.literal(value.name()).withStyle(color);
     }
-
 }

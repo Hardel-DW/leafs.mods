@@ -1,16 +1,11 @@
 package fr.hardel.leafs.region;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public final class RegionizerAssertions {
     private RegionizerAssertions() {}
-
-    private static boolean hasPendingLinks(Region<?> region) {
-        return !region.mergeIntoLater.isEmpty() || !region.expectingMergeFrom.isEmpty();
-    }
 
     public static <R> void assertInvariants(Regionizer<R> regionizer, boolean strict) {
         var sections = regionizer.sections;
@@ -42,8 +37,7 @@ public final class RegionizerAssertions {
                     if (!section.isEmpty()) {
                         assertNotNull(neighbour, "buffer section [%s, %s] missing around non-empty section [%s, %s]".formatted(sectionX + dx, sectionZ + dz, sectionX, sectionZ));
                         if (neighbour.region() != owner) {
-                            boolean linked = hasPendingLinks(owner) || hasPendingLinks(neighbour.region());
-                            assertTrue(!strict && linked, "buffer section [%s, %s] not owned by the region of [%s, %s] and no merge is pending".formatted(
+                            assertTrue(!strict && owner.group.contains(neighbour.region()), "buffer section [%s, %s] not owned by the region of [%s, %s] and no merge is pending".formatted(
                                 sectionX + dx, sectionZ + dz, sectionX, sectionZ));
                         }
                     }
@@ -62,7 +56,7 @@ public final class RegionizerAssertions {
                     }
 
                     Region<R> other = neighbour.region();
-                    assertTrue(hasPendingLinks(owner) || hasPendingLinks(other), "regions #%s and #%s are within merge distance without a pending merge".formatted(
+                    assertTrue(owner.group.contains(other), "regions #%s and #%s are within merge distance without a pending merge".formatted(
                         owner.id(), other.id()));
                 }
             }
@@ -70,16 +64,8 @@ public final class RegionizerAssertions {
 
         for (Region<R> region : regionizer.regionsView()) {
             assertTrue(region.state() != RegionState.DEAD, "dead %s still registered".formatted(region));
-            for (Region<R> target : region.mergeIntoLater) {
-                assertTrue(target.expectingMergeFrom.contains(region), "one-way merge link from %s to %s".formatted(region, target));
-            }
-            for (Region<R> source : region.expectingMergeFrom) {
-                assertTrue(source.mergeIntoLater.contains(region), "one-way merge expectation on %s from %s".formatted(region, source));
-            }
-            if (strict) {
-                assertTrue(region.mergeIntoLater.isEmpty() && region.expectingMergeFrom.isEmpty(), "%s still has pending merges in steady state".formatted(region));
-                assertFalse(region.state() == RegionState.TRANSIENT, "%s is transient in steady state".formatted(region));
-            }
+            assertTrue(region.group.contains(region) && region.group.stream().allMatch(member -> member.group == region.group), "%s does not share its group".formatted(region));
+            assertTrue(!strict || region.group.size() == 1, "%s still waits for a merge in steady state".formatted(region));
         }
     }
 }

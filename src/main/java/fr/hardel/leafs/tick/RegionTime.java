@@ -14,6 +14,7 @@ import java.util.List;
 public final class RegionTime {
     private final TickRateManager rate = new TickRateManager();
     private volatile long tick;
+    private volatile long lead;
     private volatile long stepSeen;
     private volatile int stepLeft;
     private volatile long sprintSeen;
@@ -35,12 +36,21 @@ public final class RegionTime {
         return tick;
     }
 
+    public long gameTime() {
+        return tick + lead;
+    }
+
     public TickRateManager rate() {
         return rate;
     }
 
+    public void join(RegionTime other) {
+        lead += Math.max(0L, other.gameTime() - gameTime());
+    }
+
     public void inherit(RegionTime parent) {
         tick = parent.tick;
+        lead = parent.lead;
         stepSeen = parent.stepSeen;
         sprintSeen = parent.sprintSeen;
         sprintLeft = parent.sprintLeft;

@@ -19,7 +19,7 @@ public final class CommandEngine {
             return false;
         }
 
-        TickingManager.of(server).globalScheduler().run(execution);
+        TickingManager.of(server).runOnServer(execution);
         return true;
     }
 

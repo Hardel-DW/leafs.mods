@@ -41,7 +41,7 @@ class RegionizerFuzzTest {
                 releaseRandomTickingRegion(random, ticking);
             }
 
-            assertEveryRegionIsScheduledOrWaitsForAMerge(regionizer, callbacks, operation);
+            assertNoRegionIsLost(regionizer, callbacks, operation);
             if (operation % CHECK_INTERVAL == 0) {
                 RegionizerAssertions.assertInvariants(regionizer, false);
             }
@@ -61,12 +61,10 @@ class RegionizerFuzzTest {
         }
     }
 
-    private static void assertEveryRegionIsScheduledOrWaitsForAMerge(Regionizer<Object> regionizer, RecordingCallbacks callbacks, int operation) {
+    private static void assertNoRegionIsLost(Regionizer<Object> regionizer, RecordingCallbacks callbacks, int operation) {
         for (Region<Object> region : regionizer.regionsView()) {
-            assertTrue(callbacks.scheduled.contains(region.id()) || !region.mergeIntoLater.isEmpty(),
-                "%s is not scheduled and waits for no merge, after operation %s".formatted(region, operation));
-            assertTrue(region.waitingStart == null || region.state() == RegionState.TICKING || !region.mergeIntoLater.isEmpty() || !region.expectingMergeFrom.isEmpty(),
-                "%s is free and forgot a refused start, after operation %s".formatted(region, operation));
+            assertTrue(callbacks.alive.contains(region.id()), "%s was never born, after operation %s".formatted(region, operation));
+            assertTrue(!region.asleep() || region.state() == RegionState.TICKING || region.group.size() > 1, "%s is free and forgot a refused start, after operation %s".formatted(region, operation));
         }
     }
 

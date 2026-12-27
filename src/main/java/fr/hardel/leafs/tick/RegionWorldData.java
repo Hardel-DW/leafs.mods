@@ -22,7 +22,6 @@ public final class RegionWorldData {
     private final RegionChunks chunks = new RegionChunks();
     private final RegionEntities entities = new RegionEntities();
     private volatile MobCensus census = MobCensus.EMPTY;
-    private long subTick;
     private long savedEpoch;
 
     public RegionWorldData(RegionTime time, RandomSource random, CollectingNeighborUpdater neighborUpdater, PathTypeCache pathTypeCache) {
@@ -76,10 +75,6 @@ public final class RegionWorldData {
         this.census = census;
     }
 
-    public long nextSubTickCount() {
-        return subTick++;
-    }
-
     public long savedEpoch() {
         return savedEpoch;
     }
@@ -88,7 +83,8 @@ public final class RegionWorldData {
         savedEpoch = epoch;
     }
 
-    public void forgetEpoch() {
+    void join(RegionWorldData other) {
+        time.join(other.time);
         savedEpoch = Long.MIN_VALUE;
     }
 }

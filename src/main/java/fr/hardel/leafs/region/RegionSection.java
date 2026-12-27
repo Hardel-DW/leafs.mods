@@ -9,9 +9,8 @@ final class RegionSection<R> {
     private volatile Region<R> region;
     private final AtomicBoolean changed = new AtomicBoolean();
 
-    RegionSection(long key, int nonEmptyNeighbours) {
+    RegionSection(long key) {
         this.key = key;
-        this.nonEmptyNeighbours = nonEmptyNeighbours;
     }
 
     long key() {

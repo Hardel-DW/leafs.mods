@@ -6,13 +6,11 @@ import fr.hardel.leafs.LeafsConfig;
 import fr.hardel.leafs.chunk.ChunkFixtures;
 import fr.hardel.leafs.chunk.owner.ChunkClaim;
 import fr.hardel.leafs.chunk.owner.ChunkOwners;
+import fr.hardel.leafs.chunk.owner.RegionInbox;
 import fr.hardel.leafs.chunk.owner.Work;
 import fr.hardel.leafs.chunk.pool.ChunkPool;
 import fr.hardel.leafs.region.Region;
 import fr.hardel.leafs.region.RegionState;
-import fr.hardel.leafs.thread.GlobalScheduler;
-import fr.hardel.leafs.thread.LeafsWatchdog;
-import fr.hardel.leafs.thread.OwnWork;
 import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.world.level.ChunkPos;
@@ -20,10 +18,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -39,7 +35,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ExtendWith(MinecraftBootstrap.class)
 class RegionBorrowTest {
     private final LevelRegions regions = new LevelRegions(
-        new LeafsConfig(LeafsConfig.ALL_CORES, LeafsConfig.ALL_CORES, 16, 1, 1, false, LeafsConfig.defaults().debug(), LeafsConfig.defaults().gameplay()));
+        new LeafsConfig(LeafsConfig.ALL_CORES, LeafsConfig.ALL_CORES, 16, 1, 1, false, LeafsConfig.defaults().debug(), LeafsConfig.defaults().gameplay()),
+        null, new TestTickers(() -> { })::createData);
 
     @AfterEach
     void exitBorrow() {
@@ -52,7 +49,7 @@ class RegionBorrowTest {
     @Test
     void aBorrowedRegionTicksForNobodyElseUntilReleased() {
         simulated(regions, 0, 0);
-        Region<RegionTickData> region = regions.regionizer().regionAt(0, 0);
+        Region<RegionTicker> region = regions.regionizer().regionAt(0, 0);
         RegionBorrow borrow = RegionBorrow.enter();
         borrow.borrow(regions, 0, 0);
         borrow.borrow(regions, 0, 0);
@@ -70,39 +67,9 @@ class RegionBorrowTest {
     }
 
     @Test
-    void aRegionRefusedDuringABorrowTicksAtItsReleaseWithoutAServerTick() {
-        simulated(regions, 0, 0);
-        Region<RegionTickData> region = regions.regionizer().regionAt(0, 0);
-        LeafsWatchdog watchdog = new LeafsWatchdog(Duration.ofSeconds(60).toNanos(), () -> 0L, _ -> Map.of(), _ -> { }, _ -> { });
-        RegionTickScheduler scheduler = new RegionTickScheduler(new TickEpochs(1, () -> { }), false, watchdog, (_, _) -> { });
-        scheduler.start();
-        CountDownLatch refused = new CountDownLatch(1);
-        CountDownLatch ticked = new CountDownLatch(1);
-        TestTickHandle handle = new TestTickHandle(1, region::tryMarkTicking, () -> {
-            region.markNotTicking();
-            ticked.countDown();
-        }, start -> {
-            region.whenStartable(start);
-            refused.countDown();
-        });
-
-        RegionBorrow borrow = RegionBorrow.enter();
-        borrow.borrow(regions, 0, 0);
-        scheduler.schedule(handle);
-        TestThreads.await(refused);
-        assertEquals(1, ticked.getCount(), "a borrowed region never ticks");
-
-        borrow.releaseAll();
-        TestThreads.await(ticked);
-        handle.cancel();
-        scheduler.shutdown(false, new OwnWork(() -> false));
-        assertEquals(1, handle.stages().missedStarts());
-    }
-
-    @Test
     void aBorrowingThreadTakesTheRegionOfAChunkItMeets() {
         simulated(regions, 0, 0);
-        Region<RegionTickData> region = regions.regionizer().regionAt(0, 0);
+        Region<RegionTicker> region = regions.regionizer().regionAt(0, 0);
         RegionBorrow.atContact(regions, 0, 0);
         assertEquals(RegionState.READY, region.state(), "nothing happens without a borrow");
 
@@ -116,7 +83,7 @@ class RegionBorrowTest {
     void aBorrowWaitsForTheTickInFlightAndNothingElse() throws InterruptedException {
         simulated(regions, 0, 0);
         simulated(regions, 200, 200);
-        Region<RegionTickData> ticking = regions.regionizer().regionAt(0, 0);
+        Region<RegionTicker> ticking = regions.regionizer().regionAt(0, 0);
         assertTrue(ticking.tryMarkTicking());
         CountDownLatch borrowed = new CountDownLatch(1);
         AtomicBoolean tookTheOther = new AtomicBoolean();
@@ -143,8 +110,8 @@ class RegionBorrowTest {
     void aHeadTakesARegionOwedAMergeAndTheMergeRunsAtItsRelease() {
         simulated(regions, 0, 0);
         simulated(regions, 96, 0);
-        Region<RegionTickData> west = regions.regionizer().regionAt(0, 0);
-        Region<RegionTickData> east = regions.regionizer().regionAt(96, 0);
+        Region<RegionTicker> west = regions.regionizer().regionAt(0, 0);
+        Region<RegionTicker> east = regions.regionizer().regionAt(96, 0);
 
         assertNotSame(west, east);
         RegionBorrow borrow = RegionBorrow.enter();
@@ -157,7 +124,7 @@ class RegionBorrowTest {
         assertEquals(RegionState.TICKING, east.state());
 
         borrow.releaseAll();
-        Region<RegionTickData> survivor = regions.regionizer().regionAt(96, 0);
+        Region<RegionTicker> survivor = regions.regionizer().regionAt(96, 0);
         assertSame(survivor, regions.regionizer().regionAt(0, 0), "the merge ran at the release");
         assertEquals(RegionState.READY, survivor.state());
     }
@@ -166,7 +133,7 @@ class RegionBorrowTest {
     void borrowAllWaitsForTheTickInFlightAndHoldsBothSidesOfTheMerge() throws InterruptedException {
         simulated(regions, 0, 0);
         simulated(regions, 96, 0);
-        Region<RegionTickData> west = regions.regionizer().regionAt(0, 0);
+        Region<RegionTicker> west = regions.regionizer().regionAt(0, 0);
         assertTrue(west.tryMarkTicking(), "a worker ticks the west region");
         simulated(regions, 32, 0);
         simulated(regions, 64, 0);
@@ -206,7 +173,7 @@ class RegionBorrowTest {
         RegionBorrow borrow = RegionBorrow.enter();
         borrow.borrowAll(regions);
         assertEquals(3, borrow.size());
-        for (Region<RegionTickData> region : regions.regionizer().regionsView()) {
+        for (Region<RegionTicker> region : regions.regionizer().regionsView()) {
             assertEquals(RegionState.TICKING, region.state());
         }
     }
@@ -214,19 +181,18 @@ class RegionBorrowTest {
     @Test
     void aRegionHandsTheWorkOfAChunkAnotherThreadClaimedToThatThread() throws InterruptedException {
         ChunkPool pool = ChunkFixtures.pool(1);
-        AtomicReference<ChunkOwners> owners = new AtomicReference<>();
-        RegionTickData data = new RegionTickData(owners::get);
-        ChunkFixtures.TestRegions ticked = new ChunkFixtures.TestRegions(data.inbox());
+        ChunkFixtures.TestRegions ticked = new ChunkFixtures.TestRegions(new RegionInbox());
         ticked.tickOn(Thread.currentThread());
-        owners.set(ChunkFixtures.owners(pool, ticked, (_, _, _) -> false, new GlobalScheduler(Runnable::run, () -> { }), _ -> 0));
+        ChunkOwners owners = ChunkFixtures.owners(pool, ticked, (_, _, _) -> false, Runnable::run, _ -> 0);
+        RegionInbox inbox = owners.regionInbox();
         List<String> ran = new ArrayList<>();
-        data.inbox().post(0, 0, Work.CHUNK, () -> ran.add("queued before the claim"));
+        inbox.post(0, 0, Work.CHUNK, () -> ran.add("queued before the claim"));
         AtomicReference<ChunkClaim> claim = new AtomicReference<>();
-        Thread claimer = new Thread(() -> claim.set(owners.get().borrow(0, 0)), "claimer");
+        Thread claimer = new Thread(() -> claim.set(owners.borrow(0, 0)), "claimer");
         claimer.start();
         claimer.join();
 
-        assertEquals(1, data.inbox().drain());
+        assertEquals(1, inbox.drain());
         assertEquals(List.of(), ran, "the region never runs it beside the claimer");
         assertEquals(1, claim.get().mail().size());
         pool.shutdown();

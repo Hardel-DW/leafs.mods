@@ -10,7 +10,7 @@ import fr.hardel.leafs.region.CoordinateKey;
 import fr.hardel.leafs.region.Region;
 import fr.hardel.leafs.tick.LevelRegions;
 import fr.hardel.leafs.tick.RegionBorrow;
-import fr.hardel.leafs.tick.RegionTickData;
+import fr.hardel.leafs.tick.RegionTicker;
 import fr.hardel.leafs.tick.WorldTickContext;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -122,7 +122,7 @@ public final class RegionChunksTest {
             LevelRegions regions = LevelRegions.of(level);
             ChunkOwners owners = LevelChunks.of(level).owners();
             int shift = regions.regionizer().sectionShift();
-            for (Region<RegionTickData> region : regions.regionizer().regionsView()) {
+            for (Region<RegionTicker> region : regions.regionizer().regionsView()) {
                 long[] sections = region.sectionKeySnapshot();
                 if (sections.length == 0) {
                     continue;
@@ -139,7 +139,7 @@ public final class RegionChunksTest {
             }
         }
 
-        private void read(Region<RegionTickData> region) {
+        private void read(Region<RegionTicker> region) {
             WorldTickContext tick = WorldTickContext.current();
             if (tick == null || tick.region() != region) {
                 return;
@@ -188,7 +188,7 @@ public final class RegionChunksTest {
             simulated.addAndGet(kept.simulated().size());
         }
 
-        private <T> void compare(Region<RegionTickData> region, String what, Set<T> table, Collection<T> kept) {
+        private <T> void compare(Region<RegionTicker> region, String what, Set<T> table, Collection<T> kept) {
             long missing = table.stream().filter(element -> !kept.contains(element)).count();
             long stale = kept.stream().filter(element -> !table.contains(element)).count();
             if (missing + stale > 0) {

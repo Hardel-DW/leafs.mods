@@ -7,7 +7,8 @@ import fr.hardel.leafs.chunk.pool.ChunkPool;
 import fr.hardel.leafs.thread.LeafsWatchdog;
 import fr.hardel.leafs.thread.OwnWork;
 import fr.hardel.leafs.tick.RegionTickScheduler;
-import fr.hardel.leafs.tick.TestTickHandle;
+import fr.hardel.leafs.tick.RegionTicker;
+import fr.hardel.leafs.tick.TestTickers;
 import fr.hardel.leafs.tick.TickEpochs;
 import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -85,14 +86,13 @@ class TicketGraphsTest {
         RegionTickScheduler scheduler = new RegionTickScheduler(epochs, false,
             new LeafsWatchdog(Duration.ofSeconds(60).toNanos(), () -> 0L, _ -> Map.of(), _ -> { }, _ -> { }), (_, _) -> { });
         scheduler.start();
-        TestTickHandle region = new TestTickHandle(1, () -> {
+        RegionTicker region = TestTickers.ticking(() -> {
             graphs.players().setSource(0, 0, 32);
             graphs.drain();
         });
 
         scheduler.schedule(region);
         TestThreads.await(drained);
-        region.cancel();
         scheduler.shutdown(false, new OwnWork(() -> false));
 
         assertEquals(1, drainers.size());

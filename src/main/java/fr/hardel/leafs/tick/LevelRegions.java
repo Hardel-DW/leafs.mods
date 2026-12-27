@@ -8,35 +8,113 @@ import fr.hardel.leafs.chunk.owner.RegionInbox;
 import fr.hardel.leafs.chunk.ticket.LevelListener;
 import fr.hardel.leafs.region.Region;
 import fr.hardel.leafs.region.RegionCallbacks;
-import fr.hardel.leafs.region.RegionState;
 import fr.hardel.leafs.region.Regionizer;
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import fr.hardel.leafs.tick.metrics.StageTimings;
+import fr.hardel.leafs.tick.metrics.TickStages;
+import fr.hardel.leafs.tick.metrics.TickStages.TickFamily;
+import fr.hardel.leafs.world.MobCaps;
 import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.gamerules.GameRules;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
-import java.util.function.LongSupplier;
+import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
-public final class LevelRegions implements RegionCallbacks<RegionTickData>, LevelListener, ChunkOwners.Regions {
-    private final Regionizer<RegionTickData> regionizer;
-    private volatile String dimension;
-    private volatile LongSupplier nanosPerTick;
-    private volatile Supplier<RegionWorldData> worldDataFactory;
-    private volatile RegionTickBody body;
-    private volatile RegionTickScheduler scheduler;
+public final class LevelRegions implements RegionCallbacks<RegionTicker>, LevelListener, ChunkOwners.Regions {
+    private static final int CENSUS_INTERVAL_TICKS = 100;
+    private final ServerLevel level;
+    private final Function<Region<RegionTicker>, RegionTicker> tickers;
+    private final Regionizer<RegionTicker> regionizer;
+    private final MobCaps mobCaps = new MobCaps(this);
+    private final StageTimings stages = new StageTimings(TickStages.count(TickFamily.SERIAL), () -> ticking().nanosPerTick());
+    private volatile boolean started;
+    private volatile int chunkCount;
     private volatile long autosaveEpoch;
     private volatile long created;
     private volatile long destroyed;
     private volatile long merged;
     private volatile long split;
 
-    public LevelRegions(LeafsConfig config) {
+    LevelRegions(LeafsConfig config, ServerLevel level, Function<Region<RegionTicker>, RegionTicker> tickers) {
+        this.level = level;
+        this.tickers = tickers;
         this.regionizer = new Regionizer<>(config.sectionShift(), config.regionMergeDistance(), config.regionBufferDistance(), this);
+    }
+
+    public static LevelRegions create(ServerLevel level) {
+        RegionTickBody body = new RegionTickBody(level);
+        return new LevelRegions(LeafsConfig.get(), level, body::ticker);
+    }
+
+    public static LevelRegions of(ServerLevel level) {
+        return ((ServerLevelAccess) level).leafs$regions();
+    }
+
+    public Regionizer<RegionTicker> regionizer() {
+        return regionizer;
+    }
+
+    public ServerLevel level() {
+        return level;
+    }
+
+    public String dimension() {
+        return level.dimension().identifier().toString();
+    }
+
+    public MobCaps mobCaps() {
+        return mobCaps;
+    }
+
+    public StageTimings stages() {
+        return stages;
+    }
+
+    void tick(Runnable vanillaTick) {
+        if (!started) {
+            start();
+        }
+
+        stages.beginTick(System.nanoTime());
+        vanillaTick.run();
+        if (level.getGameTime() % CENSUS_INTERVAL_TICKS == 0) {
+            chunkCount = level.getChunkSource().getLoadedChunksCount();
+        }
+
+        stages.mark(TickStages.serialManagement);
+        stages.endTick(System.nanoTime());
+    }
+
+    private void start() {
+        regionizer.exclusively(() -> {
+            started = true;
+            regionizer.regionsView().forEach(this::schedule);
+        });
+    }
+
+    private void schedule(Region<RegionTicker> region) {
+        ticking().scheduler().schedule(region.data());
+    }
+
+    public void tickSpawners(boolean spawnEnemies) {
+        mobCaps.sumLevel();
+        LevelChunks.of(level).sweep().soon();
+        if (level.getGameRules().get(GameRules.SPAWN_MOBS)) {
+            level.tickCustomSpawners(spawnEnemies);
+        }
+    }
+
+    public void retire() {
+        regionizer.regionsView().forEach(region -> region.data().retire());
+    }
+
+    @Override
+    public boolean live() {
+        return started && !ticking().halted();
     }
 
     @Override
@@ -44,83 +122,34 @@ public final class LevelRegions implements RegionCallbacks<RegionTickData>, Leve
         regionizer.markChanged(chunkX, chunkZ);
     }
 
-    public static LevelRegions of(ServerLevel level) {
-        return ((ServerLevelAccess) level).leafs$regions();
-    }
-
-    public Regionizer<RegionTickData> regionizer() {
-        return regionizer;
-    }
-
-    public void activate(String dimension, RegionTickScheduler scheduler, LongSupplier nanosPerTick, Supplier<RegionWorldData> worldDataFactory, RegionTickBody body) {
-        if (this.scheduler != null) {
-            return;
-        }
-
-        this.dimension = dimension;
-        this.nanosPerTick = nanosPerTick;
-        this.worldDataFactory = worldDataFactory;
-        this.body = body;
-        for (Region<RegionTickData> region : regionizer.regionsView()) {
-            if (region.data().worldData() == null) {
-                equipWorld(region.data());
-            }
-        }
-
-        this.scheduler = scheduler;
-        for (Region<RegionTickData> region : regionizer.regionsView()) {
-            if (region.data().handle() == null && (region.state() == RegionState.READY || region.state() == RegionState.TICKING)) {
-                scheduler.schedule(newHandle(region));
-            }
-        }
-    }
-
-    public RegionTickBody body() {
-        return body;
-    }
-
-    @Override
-    public boolean live() {
-        RegionTickBody body = this.body;
-        return body != null && !TickingManager.of(body.level().getServer()).halted();
-    }
-
-    public ServerLevel level() {
-        return body.level();
-    }
-
-    private ChunkOwners owners() {
-        return LevelChunks.of(body.level()).owners();
-    }
-
     @Override
     public @Nullable RegionInbox inboxAt(int chunkX, int chunkZ) {
-        if (!live()) {
-            return null;
-        }
-
-        Region<RegionTickData> region = regionizer.regionAt(chunkX, chunkZ);
-        return region == null ? null : region.data().inbox();
+        RegionTicker ticker = live() ? tickerOf(chunkX, chunkZ) : null;
+        return ticker == null ? null : ticker.inbox();
     }
 
     @Override
     public @Nullable Thread tickerAt(int chunkX, int chunkZ) {
-        Region<RegionTickData> region = regionizer.regionAt(chunkX, chunkZ);
+        Region<RegionTicker> region = regionizer.regionAt(chunkX, chunkZ);
         return region == null ? null : region.tickingThread();
     }
 
-    public int drainInboxes() {
-        int drained = 0;
-        for (Region<RegionTickData> region : regionizer.regionsView()) {
-            drained += region.data().inbox().drain();
-        }
-
-        return drained;
+    public @Nullable RegionWorldData worldDataAt(int chunkX, int chunkZ) {
+        RegionTicker ticker = tickerOf(chunkX, chunkZ);
+        return ticker == null ? null : ticker.worldData();
     }
 
-    public RegionWorldData worldDataAt(int chunkX, int chunkZ) {
-        Region<RegionTickData> region = regionizer.regionAt(chunkX, chunkZ);
-        return region == null ? null : region.data().worldData();
+    private @Nullable RegionTicker tickerOf(int chunkX, int chunkZ) {
+        Region<RegionTicker> region = regionizer.regionAt(chunkX, chunkZ);
+        return region == null ? null : region.data();
+    }
+
+    public int drainInboxes() {
+        return sum(region -> region.data().inbox().drain());
+    }
+
+    boolean hasMail() {
+        return sum(region -> region.data().inbox().size()) > 0;
     }
 
     public void bumpAutosaveEpoch() {
@@ -129,6 +158,42 @@ public final class LevelRegions implements RegionCallbacks<RegionTickData>, Leve
 
     public long autosaveEpoch() {
         return autosaveEpoch;
+    }
+
+    boolean everyRegion(Predicate<RegionTime> test) {
+        return regionizer.regionsView().stream().allMatch(region -> test.test(region.data().worldData().time()));
+    }
+
+    public int chunkCount() {
+        return chunkCount;
+    }
+
+    public int entityCount() {
+        return sum(region -> region.data().entityCount());
+    }
+
+    public int sections() {
+        return sum(Region::sectionCount);
+    }
+
+    public int deadSections() {
+        return sum(Region::deadSectionCount);
+    }
+
+    public long created() {
+        return created;
+    }
+
+    public long destroyed() {
+        return destroyed;
+    }
+
+    public long merged() {
+        return merged;
+    }
+
+    public long split() {
+        return split;
     }
 
     @Override
@@ -149,151 +214,53 @@ public final class LevelRegions implements RegionCallbacks<RegionTickData>, Leve
         regionizer.markChanged(chunkX, chunkZ);
     }
 
-    public void retire() {
-        for (Region<RegionTickData> region : regionizer.regionsView()) {
-            RegionTickHandle handle = region.data().handle();
-            if (handle != null) {
-                handle.cancel();
-            }
-        }
-    }
-
-    public boolean all(Predicate<RegionTime> test) {
-        for (Region<RegionTickData> region : regionizer.regionsView()) {
-            RegionWorldData worldData = region.data().worldData();
-            if (worldData != null && !test.test(worldData.time())) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    public int sections() {
-        return sumOverRegions(Region::sectionCount);
-    }
-
-    public int deadSections() {
-        return sumOverRegions(Region::deadSectionCount);
-    }
-
-    public long created() {
-        return created;
-    }
-
-    public long destroyed() {
-        return destroyed;
-    }
-
-    public long merged() {
-        return merged;
-    }
-
-    public long split() {
-        return split;
+    @Override
+    public RegionTicker createData(Region<RegionTicker> region) {
+        return tickers.apply(region);
     }
 
     @Override
-    public RegionTickData createData(Region<RegionTickData> region) {
-        RegionTickData data = new RegionTickData(this::owners);
-        if (worldDataFactory != null) {
-            equipWorld(data);
-        }
-
-        if (scheduler != null) {
-            data.attachHandle(new RegionTickHandle(region, dimension, this, nanosPerTick));
-        }
-
-        return data;
-    }
-
-    private void equipWorld(RegionTickData data) {
-        data.equipWorld(worldDataFactory.get());
-    }
-
-    private RegionTickHandle newHandle(Region<RegionTickData> region) {
-        RegionTickHandle handle = new RegionTickHandle(region, dimension, this, nanosPerTick);
-        region.data().attachHandle(handle);
-        return handle;
-    }
-
-    @Override
-    public void onRegionCreate(Region<RegionTickData> region) {
+    public void born(Region<RegionTicker> region) {
         created++;
+        if (started) {
+            schedule(region);
+        }
     }
 
     @Override
-    public void onRegionDestroy(Region<RegionTickData> region) {
+    public void died(Region<RegionTicker> region) {
         destroyed++;
-        if (body != null) {
-            owners().abandon(region.data().inbox());
+        if (started) {
+            LevelChunks.of(level).owners().abandon(region.data().inbox());
         }
     }
 
     @Override
-    public void onRegionActive(Region<RegionTickData> region) {
-        RegionTickHandle handle = region.data().handle();
-        if (handle != null) {
-            scheduler.schedule(handle.isCancelled() ? newHandle(region) : handle);
-        }
-    }
-
-    @Override
-    public void onRegionInactive(Region<RegionTickData> region) {
-        RegionTickHandle handle = region.data().handle();
-        if (handle != null) {
-            handle.cancel();
-        }
-    }
-
-    @Override
-    public void merge(Region<RegionTickData> from, Region<RegionTickData> into) {
-        if (body != null) {
-            into.data().worldData().forgetEpoch();
-        }
-
-        RegionInbox survivor = into.data().inbox();
-        from.data().inbox().close(posted -> survivor.post(posted.chunkX(), posted.chunkZ(), posted.work(), posted.task()));
+    public void merge(Region<RegionTicker> from, Region<RegionTicker> into) {
         merged++;
+        into.data().join(from.data());
     }
 
     @Override
-    public void released(Region<RegionTickData> region, long sectionKey) {
-        RegionWorldData worldData = region.data().worldData();
-        if (worldData != null) {
-            worldData.chunks().forget(sectionKey);
-        }
-    }
-
-    @Override
-    public void split(Region<RegionTickData> parent, Long2ObjectMap<Region<RegionTickData>> sectionToChild, List<Region<RegionTickData>> children) {
-        if (worldDataFactory != null) {
-            for (Region<RegionTickData> child : children) {
-                child.data().worldData().time().inherit(parent.data().worldData().time());
-            }
-        }
-
-        int shift = regionizer.sectionShift();
-        RegionInbox orphans = new RegionInbox();
-        parent.data().inbox().close(posted -> {
-            Region<RegionTickData> child = sectionToChild.get(ChunkPos.pack(posted.chunkX() >> shift, posted.chunkZ() >> shift));
-            RegionInbox target = child == null ? orphans : child.data().inbox();
-            target.post(posted.chunkX(), posted.chunkZ(), posted.work(), posted.task());
-        });
-
-        if (body != null && orphans.size() > 0) {
-            owners().abandon(orphans);
-        }
-
+    public void split(Region<RegionTicker> parent, List<Region<RegionTicker>> children) {
         split++;
+        children.forEach(child -> child.data().worldData().time().inherit(parent.data().worldData().time()));
+        parent.data().inbox().handOver(posted -> children.stream()
+            .filter(child -> child.covers(regionizer.sectionOf(posted.chunkX(), posted.chunkZ())))
+            .map(child -> child.data().inbox())
+            .findFirst());
     }
 
-    private int sumOverRegions(ToIntFunction<Region<RegionTickData>> value) {
-        int total = 0;
-        for (Region<RegionTickData> region : regionizer.regionsView()) {
-            total += value.applyAsInt(region);
-        }
+    @Override
+    public void released(Region<RegionTicker> region, long sectionKey) {
+        region.data().worldData().chunks().forget(sectionKey);
+    }
 
-        return total;
+    private TickingManager ticking() {
+        return TickingManager.of(level.getServer());
+    }
+
+    private int sum(ToIntFunction<Region<RegionTicker>> value) {
+        return regionizer.regionsView().stream().mapToInt(value).sum();
     }
 }

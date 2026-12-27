@@ -7,12 +7,15 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 
 public final class OwnWork {
-    public static final BooleanSupplier NO_HELP = () -> false;
     private static final long PARK_NANOS = 50_000L;
     private final BooleanSupplier pump;
 
     public OwnWork(BooleanSupplier pump) {
         this.pump = pump;
+    }
+
+    public void until(BooleanSupplier done) {
+        until(done, () -> false);
     }
 
     public void until(BooleanSupplier done, BooleanSupplier help) {

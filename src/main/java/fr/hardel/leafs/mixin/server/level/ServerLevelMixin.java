@@ -5,7 +5,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import fr.hardel.excess.ConcurrentInt2ObjectMap;
-import fr.hardel.leafs.LeafsConfig;
 import fr.hardel.leafs.access.LevelBoundAccess;
 import fr.hardel.leafs.access.ServerLevelAccess;
 import fr.hardel.leafs.chunk.LevelChunks;
@@ -88,10 +87,10 @@ public abstract class ServerLevelMixin implements ServerLevelAccess {
     private LevelTicks<Fluid> fluidTicks;
 
     @Unique
-    private final LevelRegions leafs$regions = new LevelRegions(LeafsConfig.get());
+    private final LevelRegions leafs$regions = LevelRegions.create(leafs$self());
 
     @Unique
-    private final AtomicLong leafs$blockEventSequence = new AtomicLong();
+    private final AtomicLong leafs$subTicks = new AtomicLong();
 
     @Unique
     private EntityTeleports leafs$entityTeleports;
@@ -134,7 +133,11 @@ public abstract class ServerLevelMixin implements ServerLevelAccess {
 
     public long getGameTime() {
         RegionWorldData ticking = WorldTickContext.activeFor(leafs$self());
-        return ticking == null ? leafs$self().getLevelData().getGameTime() : ticking.time().currentTick();
+        return ticking == null ? leafs$self().getLevelData().getGameTime() : ticking.time().gameTime();
+    }
+
+    public long nextSubTickCount() {
+        return leafs$subTicks.getAndIncrement();
     }
 
     @Inject(method = "tickRateManager", at = @At("HEAD"), cancellable = true)
@@ -176,7 +179,7 @@ public abstract class ServerLevelMixin implements ServerLevelAccess {
 
     @Inject(method = "blockEvent", at = @At("HEAD"), cancellable = true)
     private void leafs$blockEventOnTheChunk(BlockPos pos, Block block, int b0, int b1, CallbackInfo callbackInfo) {
-        if (ChunkBlockEvents.post(leafs$self(), new BlockEventData(pos.immutable(), block, b0, b1), leafs$blockEventSequence.getAndIncrement())) {
+        if (ChunkBlockEvents.post(leafs$self(), new BlockEventData(pos.immutable(), block, b0, b1), nextSubTickCount())) {
             callbackInfo.cancel();
         }
     }
@@ -267,7 +270,7 @@ public abstract class ServerLevelMixin implements ServerLevelAccess {
 
     @Unique
     private void leafs$markSerial(TickStage stage) {
-        TickingManager.of(leafs$self().getServer()).markSerial(leafs$self(), stage);
+        leafs$regions.stages().mark(stage);
     }
 
     @Unique

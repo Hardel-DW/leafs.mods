@@ -56,7 +56,7 @@ public final class LevelChunks {
         ((TicketStorageAccess) tickets).leafs$bind(graphs, timeouts);
         ChunkOwners.Taker taker = (chunkX, chunkZ, task) -> take(regions, chunkX, chunkZ, task);
         this.placement = new ChunkPlacement(pool, IDS.getAndIncrement(), this::urgency);
-        this.owners = new ChunkOwners(pool, placement, regions, level.getServer().getRunningThread(), serial, taker, ticking.globalScheduler());
+        this.owners = new ChunkOwners(pool, placement, regions, level.getServer().getRunningThread(), serial, taker, ticking::runOnServer);
         this.steps = new GenerationSteps(pool, placement);
         this.view = new PlayerView(tickets, graphs, chunkKey -> ChunkLookup.fullChunkOrNull(table.get(chunkKey)) != null, pool.threads() * VIEW_LOADS_PER_WORKER);
         this.holders = new ChunkHolders(chunkMap, graphs.loading(), table, unloading, owners, placement, tickets, steps, ticking.metrics(), regions);

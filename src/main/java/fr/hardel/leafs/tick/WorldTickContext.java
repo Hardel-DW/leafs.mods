@@ -15,18 +15,18 @@ public final class WorldTickContext {
     private static final int SIDE = 4;
 
     private final ServerLevel level;
-    private final Region<RegionTickData> region;
+    private final Region<RegionTicker> region;
     private final RegionWorldData worldData;
     private final List<Runnable> releases = new ArrayList<>();
     private final LevelChunk[] lastChunks = new LevelChunk[SIDE * SIDE];
 
-    private WorldTickContext(ServerLevel level, Region<RegionTickData> region, RegionWorldData worldData) {
+    private WorldTickContext(ServerLevel level, Region<RegionTicker> region, RegionWorldData worldData) {
         this.level = level;
         this.region = region;
         this.worldData = worldData;
     }
 
-    public static WorldTickContext enter(ServerLevel level, Region<RegionTickData> region, RegionWorldData worldData) {
+    public static WorldTickContext enter(ServerLevel level, Region<RegionTicker> region, RegionWorldData worldData) {
         WorldTickContext context = new WorldTickContext(level, region, worldData);
         CURRENT.set(context);
         return context;
@@ -71,7 +71,7 @@ public final class WorldTickContext {
         return level;
     }
 
-    public Region<RegionTickData> region() {
+    public Region<RegionTicker> region() {
         return region;
     }
 }

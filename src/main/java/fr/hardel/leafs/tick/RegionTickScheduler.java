@@ -4,39 +4,42 @@ import fr.hardel.leafs.thread.GameThreads;
 import fr.hardel.leafs.thread.LeafsWatchdog;
 import fr.hardel.leafs.thread.OwnWork;
 import fr.hardel.leafs.thread.RegionWorker;
+import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.DelayQueue;
-import java.util.concurrent.Delayed;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 import java.util.stream.IntStream;
 
 public final class RegionTickScheduler {
-    private static final long IDLE_POLL_NANOS = 50_000_000L;
-    private final DelayQueue<ScheduledTick> queue = new DelayQueue<>();
-    private final List<Thread> workers = new ArrayList<>();
+    private static final long IDLE_POLL_MILLIS = 50L;
+    private final DelayQueue<RegionTicker> queue = new DelayQueue<>();
+    private final TickEpochs epochs;
     private final boolean regionThreadNames;
     private final LeafsWatchdog watchdog;
-    private final BiConsumer<TickHandle, Throwable> failurePolicy;
-    private final TickEpochs epochs;
+    private final BiConsumer<RegionTicker, Throwable> failures;
+    private final List<Thread> workers;
     private volatile boolean running = true;
 
-    public RegionTickScheduler(TickEpochs epochs, boolean regionThreadNames, LeafsWatchdog watchdog, BiConsumer<TickHandle, Throwable> failurePolicy) {
+    public RegionTickScheduler(TickEpochs epochs, boolean regionThreadNames, LeafsWatchdog watchdog, BiConsumer<RegionTicker, Throwable> failures) {
+        this.epochs = epochs;
         this.regionThreadNames = regionThreadNames;
         this.watchdog = watchdog;
-        this.failurePolicy = failurePolicy;
-        this.epochs = epochs;
+        this.failures = failures;
+        this.workers = IntStream.rangeClosed(1, epochs.workers()).<Thread>mapToObj(slot -> new RegionWorker(() -> workerLoop(slot), slot)).toList();
+    }
+
+    public TickEpochs epochs() {
+        return epochs;
+    }
+
+    public List<Thread> workerThreads() {
+        return workers;
     }
 
     public void start() {
-        IntStream.rangeClosed(1, epochs.workers()).forEach(slot -> {
-            Thread worker = new RegionWorker(() -> workerLoop(slot), slot);
-            workers.add(worker);
-            worker.start();
-        });
+        workers.forEach(Thread::start);
     }
 
     public void shutdown(boolean crashed, OwnWork wait) {
@@ -45,100 +48,74 @@ public final class RegionTickScheduler {
             workers.forEach(Thread::interrupt);
         }
 
-        wait.until(() -> workers.stream().noneMatch(Thread::isAlive), OwnWork.NO_HELP);
+        wait.until(() -> workers.stream().noneMatch(Thread::isAlive));
     }
 
-    public void schedule(TickHandle handle) {
-        handle.setScheduledStartNanos(System.nanoTime() + handle.nextStartDelayNanos());
-        queue.add(new ScheduledTick(handle));
+    public void schedule(RegionTicker ticker) {
+        ticker.startNextPeriod();
+        queue.add(ticker);
     }
 
-    public TickEpochs epochs() {
-        return epochs;
+    private void workerLoop(int slot) {
+        while (running && !Thread.currentThread().isInterrupted()) {
+            RegionTicker due = nextDue();
+            if (due != null && due.alive()) {
+                run(due, slot);
+            }
+        }
     }
 
-    public List<Thread> workerThreads() {
-        return Collections.unmodifiableList(workers);
+    private @Nullable RegionTicker nextDue() {
+        try {
+            return queue.poll(IDLE_POLL_MILLIS, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            return null;
+        }
     }
 
     // Keeps "Server" in thread name, a specific mods need it, idk why.
-    private void workerLoop(int slot) {
-        while (running) {
-            ScheduledTick next;
-            try {
-                next = queue.poll(IDLE_POLL_NANOS, TimeUnit.NANOSECONDS);
-            } catch (InterruptedException exception) {
-                Thread.currentThread().interrupt();
-                return;
-            }
-
-            if (next == null || next.handle.isCancelled()) {
-                continue;
-            }
-
-            TickHandle handle = next.handle;
-            Thread worker = Thread.currentThread();
-            String workerName = worker.getName();
-            if (regionThreadNames) {
-                worker.setName("Leafs Server R#%s %s".formatted(handle.id(), handle.dimension()));
-            }
-
-            boolean started;
-            watchdog.beginTick(handle);
-            try {
-                started = tickInEpoch(handle, slot);
-            } catch (Throwable throwable) {
-                if (running) {
-                    failurePolicy.accept(handle, throwable);
-                }
-
-                continue;
-            } finally {
-                watchdog.endTick(handle);
-                if (regionThreadNames) {
-                    worker.setName(workerName);
-                }
-            }
-
-            if (handle.isCancelled()) {
-                continue;
-            }
-
-            if (!started) {
-                handle.stages().recordMissedStart();
-                handle.whenStartable(() -> startNow(next));
-                continue;
-            }
-
-            handle.setScheduledStartNanos(Math.max(System.nanoTime(), handle.scheduledStartNanos() + handle.nextStartDelayNanos()));
-            queue.add(next);
+    private void run(RegionTicker ticker, int slot) {
+        Thread worker = Thread.currentThread();
+        String workerName = worker.getName();
+        if (regionThreadNames) {
+            worker.setName("Leafs Server R#%s %s".formatted(ticker.id(), ticker.dimension()));
         }
-    }
 
-    private void startNow(ScheduledTick tick) {
-        tick.handle.setScheduledStartNanos(System.nanoTime());
-        queue.add(tick);
-    }
-
-    private boolean tickInEpoch(TickHandle handle, int slot) {
-        GameThreads.beginWork();
-        epochs.open(slot);
+        watchdog.beginTick(ticker);
         try {
-            return handle.tick();
+            replan(ticker, tick(ticker, slot));
+        } catch (Throwable failure) {
+            fail(ticker, failure);
         } finally {
-            epochs.close(slot);
+            watchdog.endTick(ticker);
+            if (regionThreadNames) {
+                worker.setName(workerName);
+            }
         }
     }
 
-    private record ScheduledTick(TickHandle handle) implements Delayed {
-        @Override
-        public long getDelay(TimeUnit unit) {
-            return unit.convert(handle.scheduledStartNanos() - System.nanoTime(), TimeUnit.NANOSECONDS);
+    private boolean tick(RegionTicker ticker, int slot) {
+        GameThreads.beginWork();
+        return epochs.during(slot, ticker::tick);
+    }
+
+    private void replan(RegionTicker ticker, boolean ticked) {
+        if (ticked) {
+            schedule(ticker);
+            return;
         }
 
-        @Override
-        public int compareTo(Delayed other) {
-            return Long.compare(handle.scheduledStartNanos(), ((ScheduledTick) other).handle.scheduledStartNanos());
+        ticker.stages().recordMissedStart();
+        ticker.region().whenStartable(() -> {
+            ticker.startNow();
+            queue.add(ticker);
+        });
+    }
+
+    private void fail(RegionTicker ticker, Throwable failure) {
+        if (running) {
+            failures.accept(ticker, failure);
         }
     }
 }

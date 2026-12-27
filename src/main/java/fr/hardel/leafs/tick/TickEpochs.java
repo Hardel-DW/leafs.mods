@@ -2,9 +2,10 @@ package fr.hardel.leafs.tick;
 
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicLongArray;
+import java.util.function.Supplier;
 
 public final class TickEpochs {
-    private static final int SERVER = 0;
+    public static final int SERVER = 0;
     private static final long CLOSED = Long.MAX_VALUE;
     private final AtomicLong clock = new AtomicLong();
     private final AtomicLongArray open;
@@ -22,6 +23,15 @@ public final class TickEpochs {
         return open.length() - 1;
     }
 
+    public <T> T during(int slot, Supplier<T> tick) {
+        open(slot);
+        try {
+            return tick.get();
+        } finally {
+            close(slot);
+        }
+    }
+
     public void open(int worker) {
         open.set(worker, clock.get());
         clock.incrementAndGet();
@@ -30,14 +40,6 @@ public final class TickEpochs {
     public void close(int worker) {
         open.set(worker, CLOSED);
         drain.run();
-    }
-
-    public void openServer() {
-        open(SERVER);
-    }
-
-    public void closeServer() {
-        close(SERVER);
     }
 
     public long now() {

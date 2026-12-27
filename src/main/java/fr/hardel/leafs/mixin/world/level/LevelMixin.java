@@ -86,14 +86,6 @@ public abstract class LevelMixin {
         callbackInfo.setReturnValue(owner ? chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE) : chunk.getBlockEntities().get(pos));
     }
 
-    @Inject(method = "nextSubTickCount", at = @At("HEAD"), cancellable = true)
-    private void leafs$regionSubTickCount(CallbackInfoReturnable<Long> callbackInfo) {
-        RegionWorldData ticking = WorldTickContext.activeFor((Level) (Object) this);
-        if (ticking != null) {
-            callbackInfo.setReturnValue(ticking.nextSubTickCount());
-        }
-    }
-
     @Inject(method = "addBlockEntityTicker", at = @At("HEAD"), cancellable = true)
     private void leafs$routeBlockEntityTicker(TickingBlockEntity ticker, CallbackInfo callbackInfo) {
         if (!(this instanceof ServerLevelAccess)) {

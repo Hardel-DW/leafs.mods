@@ -4,8 +4,12 @@ import fr.hardel.leafs.Leafs;
 import fr.hardel.leafs.LeafsConfig;
 
 import java.util.ArrayDeque;
+import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 public final class RegionInbox {
     public record Posted(int chunkX, int chunkZ, Work work, Runnable task) {}
@@ -82,26 +86,22 @@ public final class RegionInbox {
     }
 
     public void close(Consumer<Posted> leftover) {
-        Posted[] batch;
+        List<Posted> mail;
         synchronized (this) {
             closed = true;
-            batch = new Posted[chunkWork.size() + gameWork.size()];
-            int index = 0;
-            for (Posted posted : chunkWork) {
-                batch[index++] = posted;
-            }
-
-            for (Posted posted : gameWork) {
-                batch[index++] = posted;
-            }
-
+            mail = Stream.concat(chunkWork.stream(), gameWork.stream()).toList();
             chunkWork.clear();
             gameWork.clear();
         }
 
-        for (Posted posted : batch) {
-            leftover.accept(posted);
-        }
+        mail.forEach(leftover);
+    }
+
+    public synchronized void handOver(Function<Posted, Optional<RegionInbox>> heirOf) {
+        closed = true;
+        Predicate<Posted> handed = posted -> heirOf.apply(posted).map(heir -> heir.post(posted.chunkX(), posted.chunkZ(), posted.work(), posted.task())).orElse(false);
+        chunkWork.removeIf(handed);
+        gameWork.removeIf(handed);
     }
 
     public synchronized int size() {

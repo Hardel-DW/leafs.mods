@@ -1,5 +1,6 @@
 package fr.hardel.leafs.tick;
 
+import fr.hardel.MinecraftBootstrap;
 import fr.hardel.TestThreads;
 import fr.hardel.leafs.network.PacketRouting;
 import fr.hardel.leafs.thread.GameThreads;
@@ -8,6 +9,7 @@ import fr.hardel.leafs.thread.OwnWork;
 import net.minecraft.CrashReportCategory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.time.Duration;
 import java.util.List;
@@ -23,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@ExtendWith(MinecraftBootstrap.class)
 class RegionTickSchedulerTest {
     private final ConcurrentLinkedQueue<Throwable> failures = new ConcurrentLinkedQueue<>();
     private RegionTickScheduler scheduler;
@@ -34,7 +37,7 @@ class RegionTickSchedulerTest {
         }
     }
 
-    private RegionTickScheduler started(TickEpochs epochs, boolean regionThreadNames, BiConsumer<TickHandle, Throwable> failurePolicy) {
+    private RegionTickScheduler started(TickEpochs epochs, boolean regionThreadNames, BiConsumer<RegionTicker, Throwable> failurePolicy) {
         LeafsWatchdog watchdog = new LeafsWatchdog(Duration.ofSeconds(60).toNanos(), () -> 0L, _ -> Map.of(), _ -> { }, _ -> { });
         scheduler = new RegionTickScheduler(epochs, regionThreadNames, watchdog, failurePolicy);
         scheduler.start();
@@ -47,10 +50,10 @@ class RegionTickSchedulerTest {
 
     private static void twoTicksOfAnotherHandle(RegionTickScheduler scheduler) {
         CountDownLatch twoTicks = new CountDownLatch(2);
-        TestTickHandle other = new TestTickHandle(99, twoTicks::countDown);
+        RegionTicker other = TestTickers.ticking(twoTicks::countDown);
         scheduler.schedule(other);
         TestThreads.await(twoTicks);
-        other.cancel();
+        other.retire();
     }
 
     @Test
@@ -59,7 +62,7 @@ class RegionTickSchedulerTest {
         CountDownLatch ticked = new CountDownLatch(1);
         AtomicReference<String> nameDuringTick = new AtomicReference<>();
         AtomicReference<Thread> worker = new AtomicReference<>();
-        TestTickHandle handle = new TestTickHandle(4, () -> {
+        RegionTicker handle = TestTickers.ticking(() -> {
             worker.set(Thread.currentThread());
             nameDuringTick.set(Thread.currentThread().getName());
             ticked.countDown();
@@ -67,9 +70,9 @@ class RegionTickSchedulerTest {
 
         scheduler.schedule(handle);
         TestThreads.await(ticked);
-        handle.cancel();
+        handle.retire();
 
-        assertEquals("Leafs Server R#4 test:world", nameDuringTick.get());
+        assertEquals("Leafs Server R#1 test:world", nameDuringTick.get());
         TestThreads.until(() -> worker.get().getName().startsWith("Leafs Server Region Worker"));
     }
 
@@ -78,14 +81,14 @@ class RegionTickSchedulerTest {
         started();
         CountDownLatch ticked = new CountDownLatch(1);
         AtomicBoolean flushOnWorker = new AtomicBoolean(true);
-        TestTickHandle handle = new TestTickHandle(1, () -> {
+        RegionTicker handle = TestTickers.ticking(() -> {
             flushOnWorker.set(PacketRouting.scopedFlush(true));
             ticked.countDown();
         });
 
         scheduler.schedule(handle);
         TestThreads.await(ticked);
-        handle.cancel();
+        handle.retire();
 
         assertFalse(flushOnWorker.get());
         assertTrue(PacketRouting.scopedFlush(true));
@@ -101,7 +104,7 @@ class RegionTickSchedulerTest {
         started();
         CountDownLatch ticked = new CountDownLatch(1);
         AtomicReference<List<Integer>> seen = new AtomicReference<>();
-        TestTickHandle handle = new TestTickHandle(1, () -> {
+        RegionTicker handle = TestTickers.ticking(() -> {
             int began = GameThreads.tickCount(serverTicks.get());
             serverTicks.addAndGet(2);
             seen.compareAndSet(null, List.of(began, GameThreads.tickCount(serverTicks.get())));
@@ -110,7 +113,7 @@ class RegionTickSchedulerTest {
 
         scheduler.schedule(handle);
         TestThreads.await(ticked);
-        handle.cancel();
+        handle.retire();
 
         assertEquals(List.of(40, 40), seen.get());
     }
@@ -121,9 +124,9 @@ class RegionTickSchedulerTest {
         CountDownLatch waiting = new CountDownLatch(1);
         AtomicBoolean delivered = new AtomicBoolean();
         AtomicBoolean finished = new AtomicBoolean();
-        scheduler.schedule(new TestTickHandle(1, () -> {
+        scheduler.schedule(TestTickers.ticking(() -> {
             waiting.countDown();
-            new OwnWork(() -> false).until(delivered::get, OwnWork.NO_HELP);
+            new OwnWork(() -> false).until(delivered::get);
             finished.set(true);
         }));
 
@@ -138,9 +141,9 @@ class RegionTickSchedulerTest {
     void aCrashShutdownEndsATickStuckInAWait() {
         started();
         CountDownLatch waiting = new CountDownLatch(1);
-        scheduler.schedule(new TestTickHandle(1, () -> {
+        scheduler.schedule(TestTickers.ticking(() -> {
             waiting.countDown();
-            new OwnWork(() -> false).until(() -> false, OwnWork.NO_HELP);
+            new OwnWork(() -> false).until(() -> false);
         }));
 
         TestThreads.await(waiting);
@@ -151,17 +154,16 @@ class RegionTickSchedulerTest {
 
     @Test
     void aCrashCategoryNamesTheRegion() {
-        TestTickHandle handle = new TestTickHandle(9, () -> { });
-        handle.tick();
+        RegionTicker handle = TestTickers.ticking(() -> { });
         CrashReportCategory category = new CrashReportCategory("Leafs region");
         StringBuilder details = new StringBuilder();
 
         handle.fillCrashReportCategory(category);
         category.getDetails(details);
 
-        assertTrue(details.toString().contains("Id: 9"));
+        assertTrue(details.toString().contains("Id: 1"));
         assertTrue(details.toString().contains("Dimension: test:world"));
-        assertTrue(details.toString().contains("Tick: 1"));
+        assertTrue(details.toString().contains("Tick: 0"));
     }
 
     @Test
@@ -169,10 +171,10 @@ class RegionTickSchedulerTest {
         started();
         CountDownLatch threeTicks = new CountDownLatch(3);
         AtomicInteger ticks = new AtomicInteger();
-        AtomicReference<TestTickHandle> self = new AtomicReference<>();
-        self.set(new TestTickHandle(1, () -> {
+        AtomicReference<RegionTicker> self = new AtomicReference<>();
+        self.set(TestTickers.ticking(() -> {
             if (ticks.incrementAndGet() == 3) {
-                self.get().cancel();
+                self.get().retire();
             }
 
             threeTicks.countDown();
@@ -186,28 +188,21 @@ class RegionTickSchedulerTest {
     }
 
     @Test
-    void aRefusedStartSleepsUntilItIsStartedAgain() {
+    void aHeldRegionSleepsUntilItIsReleased() {
         started();
-        AtomicBoolean held = new AtomicBoolean(true);
-        AtomicInteger attempts = new AtomicInteger();
-        AtomicReference<Runnable> start = new AtomicReference<>();
         CountDownLatch ticked = new CountDownLatch(1);
-        TestTickHandle handle = new TestTickHandle(1, () -> {
-            attempts.incrementAndGet();
-            return !held.get();
-        }, ticked::countDown, start::set);
+        RegionTicker held = TestTickers.ticking(ticked::countDown);
+        assertTrue(held.region().tryHold());
 
-        scheduler.schedule(handle);
-        TestThreads.until(() -> start.get() != null);
+        scheduler.schedule(held);
+        TestThreads.until(() -> held.stages().missedStarts() == 1);
         twoTicksOfAnotherHandle(scheduler);
-        assertEquals(1, attempts.get(), "a held region never polls");
+        assertEquals(1, held.stages().missedStarts(), "a held region never polls");
+        assertEquals(1, ticked.getCount(), "a held region never ticks");
 
-        held.set(false);
-        start.get().run();
+        held.region().markNotTicking();
         TestThreads.await(ticked);
-        handle.cancel();
-
-        assertEquals(1, handle.stages().missedStarts());
+        held.retire();
     }
 
     @Test
@@ -219,7 +214,7 @@ class RegionTickSchedulerTest {
         });
         AtomicInteger attempts = new AtomicInteger();
 
-        scheduler.schedule(new TestTickHandle(1, () -> {
+        scheduler.schedule(TestTickers.ticking(() -> {
             attempts.incrementAndGet();
             throw new IllegalStateException("boom");
         }));
@@ -245,7 +240,7 @@ class RegionTickSchedulerTest {
             }
         });
 
-        scheduler.schedule(new TestTickHandle(1, () -> { }));
+        scheduler.schedule(TestTickers.ticking(() -> { }));
         TestThreads.await(failed);
 
         twoTicksOfAnotherHandle(scheduler);

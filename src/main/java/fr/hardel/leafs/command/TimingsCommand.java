@@ -3,9 +3,7 @@ package fr.hardel.leafs.command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import fr.hardel.leafs.region.Region;
 import fr.hardel.leafs.tick.LevelRegions;
-import fr.hardel.leafs.tick.LevelTickUnit;
-import fr.hardel.leafs.tick.RegionTickData;
-import fr.hardel.leafs.tick.RegionTickHandle;
+import fr.hardel.leafs.tick.RegionTicker;
 import fr.hardel.leafs.tick.TickingManager;
 import fr.hardel.leafs.tick.metrics.StageTimings;
 import fr.hardel.leafs.tick.metrics.TickStages.TickFamily;
@@ -17,10 +15,10 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 
 import java.util.Locale;
+import java.util.Optional;
 
 public final class TimingsCommand {
     private static final int AVERAGE_WINDOW_TICKS = 100;
@@ -47,44 +45,32 @@ public final class TimingsCommand {
     }
 
     private static int serial(CommandSourceStack source, ServerLevel level) {
-        LevelTickUnit unit = TickingManager.of(source.getServer()).unitOf(level);
-        if (unit == null) {
-            source.sendFailure(Component.literal("This dimension has not ticked yet"));
-            return 0;
-        }
-
-        long[] averages = unit.stages().averageNanos(AVERAGE_WINDOW_TICKS);
+        StageTimings stages = LevelRegions.of(level).stages();
         source.sendSuccess(() -> Component.empty()
-            .append(Component.literal("serial %s".formatted(Identifier.parse(unit.dimension()).toShortString())).withStyle(ChatFormatting.AQUA))
-            .append(CommandText.sep()).append(CommandText.rate(unit.stages().sample(System.nanoTime()))), false);
+            .append(Component.literal("serial %s".formatted(level.dimension().identifier().toShortString())).withStyle(ChatFormatting.AQUA))
+            .append(CommandText.sep()).append(CommandText.rate(stages.sample(System.nanoTime()))), false);
 
-        return sendStages(source, TickFamily.SERIAL, averages);
+        return sendStages(source, TickFamily.SERIAL, stages.averageNanos(AVERAGE_WINDOW_TICKS));
     }
 
     private static int region(CommandSourceStack source, ServerLevel level, int regionId) {
-        RegionTickHandle handle = null;
-        for (Region<RegionTickData> region : LevelRegions.of(level).regionizer().regionsView()) {
-            if (region.id() == regionId) {
-                handle = region.data().handle();
-            }
-        }
-
-        if (handle == null || handle.isCancelled()) {
+        Optional<RegionTicker> found = LevelRegions.of(level).regionizer().regionsView().stream().map(Region::data).filter(ticker -> ticker.id() == regionId && ticker.alive()).findFirst();
+        if (found.isEmpty()) {
             source.sendFailure(Component.literal("No live region #%s in this dimension, /leafs regions lists them".formatted(regionId)));
             return 0;
         }
 
-        long[] averages = handle.stages().averageNanos(AVERAGE_WINDOW_TICKS);
-        RegionTickHandle region = handle;
+        RegionTicker ticker = found.get();
+        StageTimings stages = ticker.stages();
         source.sendSuccess(() -> Component.empty()
-            .append(Component.literal("R#%s %s".formatted(region.id(), Identifier.parse(region.dimension()).toShortString())).withStyle(ChatFormatting.AQUA))
-            .append(CommandText.sep()).append(CommandText.rate(region.stages().sample(System.nanoTime())))
-            .append(CommandText.stat("chunks", region.chunkCount()))
-            .append(CommandText.stat("entities", region.entityCount()))
-            .append(CommandText.stat("lag", formatMillis(averageLag(region.stages()))))
-            .append(CommandText.stat("missed", region.stages().missedStarts())), false);
+            .append(Component.literal("R#%s %s".formatted(ticker.id(), level.dimension().identifier().toShortString())).withStyle(ChatFormatting.AQUA))
+            .append(CommandText.sep()).append(CommandText.rate(stages.sample(System.nanoTime())))
+            .append(CommandText.stat("chunks", ticker.chunkCount()))
+            .append(CommandText.stat("entities", ticker.entityCount()))
+            .append(CommandText.stat("lag", formatMillis(averageLag(stages))))
+            .append(CommandText.stat("missed", stages.missedStarts())), false);
 
-        return sendStages(source, TickFamily.REGION, averages);
+        return sendStages(source, TickFamily.REGION, stages.averageNanos(AVERAGE_WINDOW_TICKS));
     }
 
     private static int sendStages(CommandSourceStack source, TickFamily family, long[] averages) {
