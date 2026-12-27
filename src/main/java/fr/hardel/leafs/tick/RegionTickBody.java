@@ -104,6 +104,7 @@ public final class RegionTickBody {
 
         stages.mark(TickStages.regionPackets);
         time.beginTick(TickingManager.of(level.getServer()).state());
+        time.catchUp(level.getLevelData().getGameTime());
         TickRateManager tickRateManager = time.rate();
         boolean runs = tickRateManager.runsNormally();
         if (runs) {

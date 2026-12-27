@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class RegionTime {
+    private static final long CATCH_UP_TICKS = 400L;
     private final TickRateManager rate = new TickRateManager();
     private volatile long tick;
     private volatile long lead;
@@ -83,6 +84,16 @@ public final class RegionTime {
         if (rate.runsNormally()) {
             tick++;
         }
+    }
+
+    // Every period the game reads on its time divides 400, so the jump shifts no rhythm.
+    public void catchUp(long serverTime) {
+        if (sprintTick || rate.isFrozen()) {
+            return;
+        }
+
+        long late = serverTime - gameTime();
+        lead += Math.max(0L, late - late % CATCH_UP_TICKS);
     }
 
     public void endTick() {

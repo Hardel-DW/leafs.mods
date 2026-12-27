@@ -118,6 +118,31 @@ class RegionTimeTest {
     }
 
     @Test
+    void aLateRegionCatchesUpByWholeSpansWithoutMovingTheScheduledTicks() {
+        RegionTime time = new RegionTime(100L, TickState.INITIAL);
+
+        time.catchUp(499L);
+        assertEquals(100L, time.gameTime());
+
+        time.catchUp(1399L);
+        assertEquals(1300L, time.gameTime());
+        assertEquals(100L, time.currentTick());
+
+        time.catchUp(200L);
+        assertEquals(1300L, time.gameTime(), "the time never turns back");
+    }
+
+    @Test
+    void aSprintingRegionRunsItsTicksBeforeItCatchesUp() {
+        RegionTime time = new RegionTime(100L, TickState.INITIAL);
+
+        time.beginTick(state(false, TickState.Order.NONE, SPRINT));
+        time.catchUp(5000L);
+
+        assertEquals(101L, time.gameTime());
+    }
+
+    @Test
     void ticksTakenIntoAnotherTimeKeepEachDelay() {
         BlockPos pos = new BlockPos(3, 64, 3);
         RegionTime from = new RegionTime(100L, TickState.INITIAL);
