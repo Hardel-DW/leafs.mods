@@ -22,6 +22,7 @@
 		"server.level.EntityCallbacksMixin",
 		"server.level.GenerationChunkHolderMixin",
 		"server.level.PlayerMapMixin",
+		"server.level.PlayerSpawnFinderMixin",
 		"server.level.ServerBossEventMixin",
 		"server.level.ServerChunkCacheMixin",
 		"server.level.ServerLevelMixin",
